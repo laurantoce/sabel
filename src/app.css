@@ -1,0 +1,356 @@
+@import 'tailwindcss';
+
+/* Semantic colors keep the same Tailwind utilities in every appearance.
+   The chosen accent marks what you can tap and what is selected (buttons, links,
+   active tab, chips, focus) plus identity (logo, initials). Content and plain text
+   stay neutral so the clothes provide the color; destructive actions stay red. */
+@theme {
+  --color-canvas: light-dark(#f3f3ef, #121211);
+  --color-surface: light-dark(#fbfbf8, #1b1b19);
+  --color-line: light-dark(#deded7, #32322e);
+  /* "line" is a decorative hairline; "edge" outlines controls and needs 3:1 contrast. */
+  --color-edge: light-dark(#85857d, #6c6c65);
+  --color-ink: light-dark(#151514, #edece6);
+  --color-muted: light-dark(#55554f, #b0afa7);
+  --color-faint: light-dark(#66665f, #94938b);
+  --color-accent: light-dark(var(--tint-deep), var(--tint-light));
+  --color-accent-strong: color-mix(in oklab, var(--color-accent) 82%, var(--color-ink));
+  --color-accent-soft: color-mix(in oklab, var(--color-accent) 12%, var(--color-surface));
+  --color-on-accent: light-dark(#ffffff, #181411);
+  --color-danger: light-dark(#b91c1c, #fda4af);
+  --color-danger-soft: light-dark(#fef2f2, #382126);
+  --color-danger-line: light-dark(#fecaca, #61343d);
+  --color-scrim: light-dark(#151514, #000000);
+  /* Backdrop behind garment cut-outs. Dark mode needs a light "paper" tile,
+     or black and navy clothes vanish into the page. */
+  --color-tile: light-dark(transparent, #bdbcb5);
+  /* The surface pieces are laid out on; light enough for dark clothes in both themes. */
+  --color-lay: light-dark(#e9e9e3, #bdbcb5);
+  --color-on-tile: light-dark(#55554f, #2c2c29);
+
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Tight corners everywhere; only color swatches stay round. */
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --terracotta-deep: #9c4a26;
+  --terracotta-soft: #f2a785;
+  --sage-deep: #4f6c52;
+  --sage-soft: #a9d5a8;
+  --blue-deep: #3a5f91;
+  --blue-soft: #9cbff7;
+  --plum-deep: #795179;
+  --plum-soft: #d9addd;
+
+  --accent-terracotta: light-dark(var(--terracotta-deep), var(--terracotta-soft));
+  --accent-sage: light-dark(var(--sage-deep), var(--sage-soft));
+  --accent-blue: light-dark(var(--blue-deep), var(--blue-soft));
+  --accent-plum: light-dark(var(--plum-deep), var(--plum-soft));
+
+  --tint-deep: var(--terracotta-deep);
+  --tint-light: var(--terracotta-soft);
+}
+
+:root[data-accent='sage'] {
+  --tint-deep: var(--sage-deep);
+  --tint-light: var(--sage-soft);
+}
+
+:root[data-accent='blue'] {
+  --tint-deep: var(--blue-deep);
+  --tint-light: var(--blue-soft);
+}
+
+:root[data-accent='plum'] {
+  --tint-deep: var(--plum-deep);
+  --tint-light: var(--plum-soft);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Unlayered on purpose: page titles override the size/weight utilities. */
+h1 {
+  font-family: var(--font-serif);
+  font-size: 2.25rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: normal;
+}
+
+@layer components {
+  /* Small mono text for data: keys, categories, brands, counts, filters. */
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--color-muted);
+    text-transform: lowercase;
+  }
+
+  /* The sewn-in label that holds the details of a single garment. */
+  .tag {
+    padding: 5px;
+    border: 1px solid var(--color-edge);
+    border-radius: 3px;
+    background: var(--color-surface);
+  }
+  .tag-stitch {
+    padding-inline: 0.75rem;
+    border: 1px dashed color-mix(in oklab, var(--color-ink) 35%, transparent);
+    border-radius: 2px;
+  }
+  .tag-stitch > * + *,
+  .tag-stitch dl > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+  /* Plain hairline rows, for forms that do not describe a single garment. */
+  .rows {
+    border-top: 1px solid var(--color-line);
+  }
+  .rows > * {
+    border-bottom: 1px solid var(--color-line);
+  }
+  .tag-row {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.875rem;
+  }
+  .tag .tag-row > .meta {
+    font-size: 0.75rem;
+  }
+  .tag-row:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  /* A typed field only underlines: a box around it reads as an error. */
+  label.tag-row:focus-within {
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+  label.tag-row:focus-within > .meta {
+    color: var(--color-accent);
+  }
+  /* 16px stops phone browsers from zooming into a focused field. */
+  .tag-input {
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    padding-block: 0.75rem;
+    font-size: 1rem;
+    text-align: right;
+    outline: none;
+  }
+  .tag-input[type='date'] {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+  .tag-name {
+    width: 100%;
+    background: transparent;
+    padding-block: 0.75rem;
+    font-family: var(--font-serif);
+    font-size: 1.625rem;
+    font-style: italic;
+    outline: none;
+  }
+
+  .picker-list {
+    border-block: 1px solid var(--color-line);
+  }
+  .picker-list > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+  .picker-option {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-inline: 0.5rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .picker-option[aria-pressed='true'] {
+    color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+  .picker-option:focus-visible,
+  .segments button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  .segments {
+    display: inline-flex;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-md);
+  }
+  .segments button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding-inline: 0.625rem;
+    cursor: pointer;
+  }
+  .segments button + button {
+    border-left: 1px solid var(--color-edge);
+  }
+  .segments button[aria-pressed='true'] {
+    color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  .option {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-md);
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+  }
+  .option[aria-pressed='true'] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .option:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  /* Choices as plain words that wrap; the chosen one is underlined in the accent. */
+  .words {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+  }
+  .words > button {
+    min-height: 2.75rem;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+  }
+  .words > button[aria-pressed='true'] {
+    color: var(--color-accent);
+    text-decoration-line: underline;
+  }
+  .words > button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  .swatch-dot {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px #80808066;
+  }
+
+  /* Edge-to-edge grid separated by hairlines instead of boxed cards. */
+  .ruled {
+    margin-inline: -1rem;
+    overflow: hidden;
+  }
+  .ruled-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-right: -1px;
+  }
+  .ruled-grid > * {
+    border-right: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.625rem;
+  }
+  @media (width >= 40rem) {
+    .ruled {
+      margin-inline: -2rem;
+    }
+    .ruled-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 64rem) {
+    .ruled-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Keeps a sheet's main action in reach while its content scrolls. */
+  .sheet-footer {
+    position: sticky;
+    bottom: -1.5rem;
+    margin: 0 -1.25rem -1.5rem;
+    padding: 0.75rem 1.25rem 1.25rem;
+    background: var(--color-surface);
+  }
+  /* The logo: a cream fox on a solid accent tile, so it reads on any background.
+     The two PNGs act as masks, one for the silhouette and one for chest and eye. */
+  .brand-mark {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    border-radius: 22%;
+    background: var(--tint-deep);
+  }
+  .brand-mark::before,
+  .brand-mark::after {
+    content: '';
+    position: absolute;
+    inset: 6%;
+  }
+  .brand-mark::before {
+    background: #fdf6f0;
+    mask: url('/sabel.png') center / contain no-repeat;
+  }
+  .brand-mark::after {
+    background: color-mix(in oklab, var(--tint-deep) 45%, #fff);
+    mask: url('/sabel-chest.png') center / contain no-repeat;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  * {
+    box-sizing: border-box;
+  }
+}
+
+/* Modal dialogs do not stop scroll chaining into the page behind them.
+   Unlayered on purpose: it has to beat the overflow utility on <main>. */
+body:has(dialog:modal) main {
+  overflow: hidden;
+}

@@ -1,0 +1,17 @@
+import { expect, test } from '@playwright/test';
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test('shell shows the bottom bar and navigates to the wardrobe', async ({ page }) => {
+  await page.goto('/');
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  await expect(bar).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+
+  await bar.getByRole('link', { name: 'Wardrobe' }).click();
+  await expect(page).toHaveURL(/\/wardrobe$/);
+  await expect(page.getByRole('heading', { name: 'Wardrobe' })).toBeVisible();
+
+  await bar.getByRole('button', { name: 'Add' }).click();
+  await expect(page).toHaveURL(/\/wardrobe\?adding=1$/);
+});
