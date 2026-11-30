@@ -11,21 +11,19 @@
   let { children } = $props();
 
   const nav: { labelKey: TranslationKey; path: string; icon: IconName }[] = [
-    { labelKey: 'nav.today', path: '/', icon: 'sun' },
     { labelKey: 'nav.garments', path: '/wardrobe', icon: 'shirt' },
     { labelKey: 'nav.outfits', path: '/outfits', icon: 'layers' },
     { labelKey: 'nav.profile', path: '/profile', icon: 'user' }
   ];
   /** Mobile bottom bar; `null` is the slot for the add button. */
-  const bar = [nav[0], nav[1], null, nav[2], nav[3]];
+  const bar = [nav[0], nav[1], null, nav[2]];
 
   /** Sections that own a "+" (what it creates is up to the page that reads ?adding). */
   const addSections = ['wardrobe', 'outfits'];
 
-  const active = (path: string) =>
-    path === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(path);
+  const active = (path: string) => page.url.pathname.startsWith(path);
 
-  // ponytail: today and profile have nothing to add; "+" there goes to the wardrobe.
+  // ponytail: the profile has nothing to add; "+" there goes to the wardrobe.
   // Bring back the chooser sheet when outfits/AI need an entry from those screens.
   function add() {
     const section = page.url.pathname.split('/')[1];

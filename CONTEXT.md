@@ -12,7 +12,7 @@ answers free-text questions with outfits from your wardrobe.
 - **Local first.** The wardrobe, photos and cut-outs stay on the device. No account is needed.
 - **Use what you own.** "Used" means "in a saved outfit". Sabel shows what you never use and
   never pushes you to buy.
-- **Editorial look.** A magazine cover for today, garment labels, a passport for bags.
+- **Editorial look.** Garment labels, flat lays for outfits, a passport for bags.
 - **Open source**, so people can install it, host the optional parts and extend it.
 
 ## Stack
@@ -43,13 +43,13 @@ One language, TypeScript, everywhere.
   `svelte.config.js`). `$lib` no longer exists: import with `#lib/...` (the `imports` map in
   `package.json`) and an explicit extension, e.g. `#lib/i18n/index.svelte.ts`.
 - **Routing:** file routes; `ssr = false`, `fallback: index.html`. The **+** in the bottom bar
-  adds `?adding=1` to the current section (today and profile send it to the wardrobe for now).
+  adds `?adding=1` to the current section (the profile sends it to the wardrobe for now). `/` redirects to `/wardrobe`.
 - **i18n:** typed dictionaries in `src/lib/i18n/`, `t(key)`; language saved on the device.
 
 ## Data model
 
-- **Garment**: name, type (gives the category), color, materials, brand, purchase date and
-  price, photo path, source URL, notes.
+- **Garment**: optional name, type (gives the category), color, materials, brand, purchase date and
+  price, photo path, source URL, notes, place (wardrobe, trying, home, gone; `gone_on`, `gone_how`).
 - **Outfit**: a named set of garments (`outfit_garments`), season, occasion.
 
 ## Running

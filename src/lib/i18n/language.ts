@@ -10,7 +10,7 @@ export const DEFAULT_LANGUAGE: AppLanguage = 'en';
 
 export const LANGUAGE_OPTIONS: LanguageOption[] = [
   { code: 'en', label: 'English', nativeLabel: 'English' },
-  { code: 'it', label: 'Italian', nativeLabel: 'Italiano' }
+  { code: 'it', label: 'Italian', nativeLabel: 'Italiano' },
 ];
 
 export function isAppLanguage(value: unknown): value is AppLanguage {

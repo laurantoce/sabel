@@ -7,8 +7,8 @@ test('migrations run and a garment round-trips', async () => {
   expect(Number(db.exec('PRAGMA user_version')[0].user_version)).toBe(MIGRATIONS.length);
 
   const id = crypto.randomUUID();
-  db.exec('INSERT INTO garments (id, name, category) VALUES (?, ?, ?)', [id, 'White tee', 'top']);
+  db.exec('INSERT INTO garments (id, category) VALUES (?, ?)', [id, 'top']);
   const [row] = db.exec('SELECT * FROM garments WHERE id = ?', [id]);
-  expect(row).toMatchObject({ id, name: 'White tee', category: 'top', owned: 1, favorite: 0 });
+  expect(row).toMatchObject({ id, name: null, category: 'top', place: 'wardrobe', favorite: 0 });
   expect(row.updated_at).toBeTruthy();
 });

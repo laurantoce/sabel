@@ -10,7 +10,7 @@ export const MIGRATIONS: string[] = [
   `
   CREATE TABLE garments (
     id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
+    name TEXT,
     category TEXT NOT NULL,
     color_hex TEXT,
     color_name TEXT,
@@ -23,7 +23,11 @@ export const MIGRATIONS: string[] = [
     occasion TEXT,
     material TEXT,
     sub_type TEXT,
-    owned INTEGER NOT NULL DEFAULT 1,
+    -- wardrobe; trying = tried on, not bought; home = worn only at home; gone = no longer owned
+    place TEXT NOT NULL DEFAULT 'wardrobe'
+      CHECK (place IN ('wardrobe', 'trying', 'home', 'gone')),
+    gone_on TEXT,
+    gone_how TEXT CHECK (gone_how IN ('sold', 'donated', 'gifted', 'thrown')),
     favorite INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (${NOW}),
     updated_at TEXT NOT NULL DEFAULT (${NOW})

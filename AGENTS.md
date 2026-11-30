@@ -12,7 +12,8 @@ likes to work. Keep it current.
 - The old app (Angular + FastAPI) lives in the private repository `wardrobe-app` next to this
   one and is still the app in use. Its screens, `AGENTS.md` design rules and e2e specs are the
   spec for the port. Port one screen at a time, keeping the look and behavior.
-- Next: port the wardrobe (garment list + garment sheet), then outfits, today, profile.
+- Next: port the wardrobe (closet-ordered list, places, filters, garment sheet), then outfits
+  (with the stylist), profile.
   Phase 1 (export from the old app in an open format) is still to do, in the old repository.
 - Not verified on a device: SQLite WASM with OPFS in the Android WebView.
 
@@ -31,19 +32,38 @@ likes to work. Keep it current.
   flat lay and plain rows.
 - Bag details use a hanging tag. With a first bag, the profile shows the passport, the only
   way into the bag collection.
-- The bottom bar is today, wardrobe, **+**, outfits, profile. The app opens on today: a printed
-  magazine cover made from one saved outfit of the season (same outfit all day, "flip" for the
-  next; paper fixed in both themes like the passport, masthead in the accent), then the stylist
-  question and past suggestions. Unused pieces and look-alikes live on profile numbers, never
-  on today. The profile is a hub: identity card, passport, numbers, settings.
+- The bottom bar is wardrobe, outfits, **+**, profile. The app opens on the wardrobe (a today
+  screen with a magazine cover existed and was removed on 2026-11-26: not useful with real
+  data). The stylist question and past suggestions (a pushed screen) sit at the top of
+  outfits. Unused pieces and look-alikes live on profile numbers. The profile is a hub:
+  identity card, passport, numbers (usage, charts, and a brands section with pieces kept,
+  spend, how many left and how long they lasted) and settings.
 - "Used" means "in a saved outfit", never worn, and the screens say so. Underwear and swimwear
   are not counted.
 - Forms: type in the row. Choices are plain words, the chosen one underlined (`.words`); no
   boxed chips. Long sets open from a field row; short ones sit in the form. No `<select>`.
+- The wardrobe has one fixed order, like a closet: sections by type in category order, light to
+  dark inside each (`.ruled-grid-dense`). Category tabs and a row of color dots (only the colors
+  owned) are filters that combine; no sort control. Reordering waits until real use asks for it.
+  A "less used" view was rejected: not being in an outfit does not mean not worn.
+- Every garment has a **place**: wardrobe, trying (tried on, not bought), home (worn only at
+  home) or gone (no longer owned; `gone_on`, `gone_how`). The wardrobe shows one place at a time
+  (`?place=`): the title names it, and the other places that hold something sit beside it as
+  quiet mono words. Only wardrobe and trying pieces reach outfits, the stylist and
+  color/category/material stats. Gone pieces are grouped by year left, with count, average time
+  kept and this year. A piece leaves through "I don't have it anymore" on its detail screen and
+  can be brought back.
+- A garment's name is optional. Without one it is described as "T-shirt · white · Uniqlo"
+  (dot-separated to avoid Italian gender agreement). Wardrobe cards in typed sections show the
+  own name, else the brand, else nothing; the detail label leads with the own name, else the
+  brand, else the type, like a sewn-in label. The AI names only distinctive pieces.
+- Brand is not a sort or a wardrobe control: a brand row in the numbers opens the wardrobe with
+  `?brand=`, shown as "Uniqlo · 14 ✕" in place of the color dots.
 - Garments use one type picker with grouped options. The selected type supplies the category
   for filters and statistics. Occasion is selected on outfits and suggestions.
 - Type and color return to the form on tap. Color swatches carry their name, and a new
   garment has no color. Material percentages sit below the chosen words.
+- The outfit garment picker filters by category and previews the pieces as a flat lay.
 - The stylist asks one free-text question; examples only fill it. The AI gets today's date and
   proposes season and occasion per suggestion, used when saving it as an outfit.
 - Photos: picking one sends nothing. Cut-out and AI run only when tapped. Several photos picked

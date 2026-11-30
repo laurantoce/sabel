@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = 'sun' | 'shirt' | 'layers' | 'user' | 'plus';
+  export type IconName = 'shirt' | 'layers' | 'user' | 'plus';
 </script>
 
 <script lang="ts">
@@ -33,10 +33,5 @@
   {:else if name === 'user'}
     <circle cx="12" cy="8" r="4" />
     <path d="M4 21c0-4 3.58-7 8-7s8 3 8 7" />
-  {:else if name === 'sun'}
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v2" /><path d="M12 20v2" /><path d="M2 12h2" /><path d="M20 12h2" />
-    <path d="m4.9 4.9 1.4 1.4" /><path d="m17.7 17.7 1.4 1.4" />
-    <path d="m4.9 19.1 1.4-1.4" /><path d="m17.7 6.3 1.4-1.4" />
   {/if}
 </svg>

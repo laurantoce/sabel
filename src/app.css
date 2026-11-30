@@ -297,6 +297,20 @@ h1 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
+  /* An overview of many pieces, as in the wardrobe sections. */
+  .ruled-grid-dense {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (width >= 40rem) {
+    .ruled-grid-dense {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 64rem) {
+    .ruled-grid-dense {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
 
   /* Keeps a sheet's main action in reach while its content scrolls. */
   .sheet-footer {
