@@ -31,8 +31,14 @@ One language, TypeScript, everywhere.
 
 ## Architecture
 
-- **No server is assumed.** Screens read and write the local database through `src/lib/db/`.
-  Anything that needs the network (AI, sync) is optional and says so in the UI.
+- **No server is assumed.** Screens read and write only the local database, through
+  `src/lib/db/`, with or without sync. Sync will copy rows in the background and never sit
+  between a screen and its data. Only screens that are online by nature (the AI stylist) use
+  the network, and they say so.
+- **Light by design.** The lightness budget in
+  [decision 0001](docs/decisions/0001-local-first-rewrite.md#lightness-budget) (APK < 10 MB,
+  < 100 KB JS, no network by default) is a feature. Prefer platform features to libraries;
+  every new dependency has to earn its weight.
 - **Database:** SQLite runs in a dedicated worker (`src/lib/db/worker.ts`; OPFS sync handles are
   worker-only); `src/lib/db/index.ts` is the async `select`/`exec` client for the UI. Without
   OPFS it falls back to memory and warns. Migrations (`migrations.ts`) are an ordered list of
