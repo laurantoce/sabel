@@ -18,7 +18,7 @@
     updateGarment
   } from '#lib/garments/store.svelte.ts';
   import { GONE_HOW, type Garment, type GarmentInput, type GoneHow } from '#lib/garments/types.ts';
-  import { photoUrl } from '#lib/photos/index.ts';
+  import { photoUrl, savePhoto } from '#lib/photos/index.ts';
   import { askConfirm } from '#lib/ui/confirm.svelte.ts';
   import Icon from '#lib/ui/Icon.svelte';
   import Sheet from '#lib/ui/Sheet.svelte';
@@ -44,6 +44,8 @@
   let zoom = $state(1);
   let panX = $state(0);
   let panY = $state(0);
+  let photoBusy = $state(false);
+  let replaceInput = $state<HTMLInputElement>();
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
   let panStartX = 0;
@@ -122,6 +124,62 @@
       flash(e instanceof Error ? e.message : String(e));
       throw e;
     }
+  }
+
+  /** The piece as the form would save it, with another photo. */
+  const withPhoto = (g: Garment, imagePath: string | null): GarmentInput => ({
+    name: g.name,
+    category: g.category,
+    subType: g.subType,
+    colorHex: g.colorHex,
+    colorName: g.colorName,
+    brand: g.brand,
+    purchaseDate: g.purchaseDate,
+    purchasePrice: g.purchasePrice,
+    notes: g.notes,
+    material: g.material,
+    imagePath
+  });
+
+  /** Replaces or removes the photo from the viewer; the old file goes once nothing uses it. */
+  async function changePhoto(g: Garment, file: File | null) {
+    photoBusy = true;
+    try {
+      let name: string | null = null;
+      if (file) {
+        try {
+          name = await savePhoto(file);
+        } catch {
+          flash(t('photo.uploadFailed'));
+          return;
+        }
+      }
+      await updateGarment(g.id, withPhoto(g, name));
+      garment = await loadGarment(g.id);
+      zoom = 1;
+      panX = panY = 0;
+      if (!file) viewerOpen = false;
+    } catch (e) {
+      flash(e instanceof Error ? e.message : String(e));
+    } finally {
+      photoBusy = false;
+    }
+  }
+
+  function replacePhoto(g: Garment, input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = ''; // so the same file can be picked again
+    if (file) void changePhoto(g, file);
+  }
+
+  async function deletePhoto(g: Garment) {
+    const confirmed = await askConfirm({
+      title: t('photo.deleteTitle'),
+      message: t('photo.deleteMessage'),
+      confirmLabel: t('common.delete'),
+      danger: true
+    });
+    if (confirmed) await changePhoto(g, null);
   }
 
   function openGone() {
@@ -294,6 +352,37 @@
             style:transform="translate({panX}px, {panY}px) scale({zoom})"
             ondblclick={toggleZoom}
           />
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-black/55 px-4 py-3">
+          {#if photoBusy}
+            <p class="text-sm text-white" role="status">{t('common.updatingPhoto')}</p>
+          {:else}
+            <p class="text-xs text-white/70">{t('common.photoActions')}</p>
+            <div class="flex gap-2">
+              <input
+                bind:this={replaceInput}
+                type="file"
+                accept="image/*"
+                class="hidden"
+                data-testid="replace-photo-input"
+                onchange={() => replaceInput && replacePhoto(g, replaceInput)}
+              />
+              <button
+                type="button"
+                class="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-edge bg-surface px-4 text-sm font-medium text-ink"
+                onclick={() => replaceInput?.click()}
+              >
+                {t('common.replacePhoto')}
+              </button>
+              <button
+                type="button"
+                class="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-edge bg-surface px-4 text-sm font-medium text-danger"
+                onclick={() => deletePhoto(g)}
+              >
+                {t('common.deletePhoto')}
+              </button>
+            </div>
+          {/if}
         </div>
       </div>
     {/if}

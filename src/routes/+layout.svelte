@@ -5,6 +5,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { handleAndroidBack } from '#lib/android-back.ts';
+  import { sweepPhotos } from '#lib/photos/index.ts';
   import '#lib/profile/appearance.svelte.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
   import type { TranslationKey } from '#lib/i18n/translations.ts';
@@ -42,6 +43,11 @@
       ? import('#lib/updates/native.ts').then((m) => m.startNativeUpdates())
       : import('#lib/updates/web.ts').then((m) => m.startWebUpdates());
     updates.catch(() => {});
+    // Photo files no garment or outfit points to (a crash between saving and writing) go once
+    // the browser is idle.
+    const sweep = () => void sweepPhotos().catch(() => {});
+    if ('requestIdleCallback' in window) requestIdleCallback(sweep, { timeout: 10_000 });
+    else setTimeout(sweep, 3000);
   });
 </script>
 

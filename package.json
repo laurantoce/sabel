@@ -40,6 +40,8 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
     "fflate": "^0.8.3",
     "onnxruntime-web": "^1.31.1"

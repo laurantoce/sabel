@@ -211,7 +211,7 @@
 
   const doExport = () =>
     run(async () => {
-      downloadBackup(await exportBackup());
+      await downloadBackup(await exportBackup());
       return '';
     });
 

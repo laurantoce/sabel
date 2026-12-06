@@ -1,12 +1,16 @@
 // The database lives in a dedicated worker (OPFS sync handles are worker-only);
 // this is the thin main-thread client. Same code in the browser and the Capacitor WebView.
-type Reply = { id: number; rows?: Record<string, unknown>[]; error?: string };
+import { createClient, type Rows } from './client.ts';
+
+export type { Tx } from './client.ts';
+
+type Reply = { id: number; rows?: Rows; error?: string };
 
 let worker: Worker | undefined;
 let nextId = 0;
 const pending = new Map<number, (r: Reply) => void>();
 
-function call(sql: string, bind?: unknown[]): Promise<Record<string, unknown>[]> {
+function call(sql: string, bind?: unknown[]): Promise<Rows> {
   if (!worker) {
     worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }: MessageEvent<Reply>) => {
@@ -21,9 +25,4 @@ function call(sql: string, bind?: unknown[]): Promise<Record<string, unknown>[]>
   });
 }
 
-export const select = <T = Record<string, unknown>>(sql: string, bind?: unknown[]) =>
-  call(sql, bind) as Promise<T[]>;
-
-export const exec = async (sql: string, bind?: unknown[]): Promise<void> => {
-  await call(sql, bind);
-};
+export const { select, exec, transaction } = createClient(call);

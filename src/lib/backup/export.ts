@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { select } from '#lib/db/index.ts';
 import { lang } from '#lib/i18n/index.svelte.ts';
 import { readPhoto } from '#lib/photos/index.ts';
@@ -96,11 +97,40 @@ export async function exportBackup(): Promise<Blob> {
   return new Blob([bytes as BlobPart], { type: 'application/zip' });
 }
 
-export function downloadBackup(blob: Blob): void {
+const backupName = () => `sabel-${new Date().toISOString().slice(0, 10)}.zip`;
+
+/** Saves the backup: a download on the web, the system share sheet in the Android app (a WebView
+ *  ignores `<a download>`). The Capacitor plugins load only there. */
+export async function downloadBackup(blob: Blob): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    const [{ Filesystem, Directory }, { Share }] = await Promise.all([
+      import('@capacitor/filesystem'),
+      import('@capacitor/share')
+    ]);
+    const { uri } = await Filesystem.writeFile({
+      path: backupName(),
+      data: await blobToBase64(blob),
+      directory: Directory.Cache
+    });
+    // Closing the share sheet without choosing rejects; that is not a failure.
+    await Share.share({ title: 'Sabel', url: uri, dialogTitle: 'Sabel' }).catch((e) => {
+      if (!/cancel/i.test(String(e?.message ?? e))) throw e;
+    });
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `sabel-${new Date().toISOString().slice(0, 10)}.zip`;
+  a.download = backupName();
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }

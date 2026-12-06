@@ -1,9 +1,16 @@
+import { select } from '#lib/db/index.ts';
+import { orphans } from './orphans.ts';
+
 // Photos live in OPFS under photos/<sha256>.webp; rows store only the file name.
 const MAX_SIDE = 1600;
 const DIR = 'photos';
 
 const memory = new Map<string, Blob>();
 const urls = new Map<string, string>();
+/** When each name was last stored. A sweep leaves recent ones alone: a form may have saved the
+ *  file and not written its row yet. */
+const stored = new Map<string, number>();
+const GRACE_MS = 60_000;
 let warned = false;
 
 async function dir(): Promise<FileSystemDirectoryHandle | undefined> {
@@ -43,6 +50,7 @@ export async function savePhoto(blob: Blob): Promise<string> {
 
 async function store(webp: Blob): Promise<string> {
   const name = `${await sha256Hex(await webp.arrayBuffer())}.webp`;
+  stored.set(name, Date.now());
 
   const d = await dir();
   if (!d) {
@@ -78,4 +86,56 @@ export async function photoUrl(name: string): Promise<string | undefined> {
   const url = URL.createObjectURL(blob);
   urls.set(name, url);
   return url;
+}
+
+function forget(name: string) {
+  const url = urls.get(name);
+  if (url) URL.revokeObjectURL(url);
+  urls.delete(name);
+  memory.delete(name);
+}
+
+async function referenced(): Promise<(string | null)[]> {
+  const rows = await select<{ p: string | null }>(
+    'SELECT image_path AS p FROM garments UNION ALL SELECT image_path FROM outfits'
+  );
+  return rows.map((r) => r.p);
+}
+
+/** Deletes the file unless a garment or outfit still points to it (a photo can be shared).
+ *  Call it after the write that dropped the reference has committed. */
+export async function releasePhoto(name: string | null | undefined): Promise<void> {
+  if (!name) return;
+  if ((await referenced()).includes(name)) return;
+  forget(name);
+  const d = await dir();
+  try {
+    await d?.removeEntry(name);
+  } catch {
+    // Already gone.
+  }
+}
+
+/** Deletes every photo file no row points to. Files stored in the last minute are skipped
+ *  unless `all` is set (after an import, which stores photos of rows it may have ignored). */
+export async function sweepPhotos({ all = false } = {}): Promise<void> {
+  const d = await dir();
+  const files: string[] = d
+    ? await (async () => {
+        const names: string[] = [];
+        for await (const key of (d as any).keys() as AsyncIterable<string>) names.push(key);
+        return names;
+      })()
+    : [...memory.keys()];
+  const rows = await referenced();
+  const cutoff = Date.now() - GRACE_MS;
+  for (const name of orphans(files, rows)) {
+    if (!all && (stored.get(name) ?? 0) > cutoff) continue;
+    forget(name);
+    try {
+      await d?.removeEntry(name);
+    } catch {
+      // Already gone.
+    }
+  }
 }

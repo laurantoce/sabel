@@ -3,10 +3,10 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { openMemoryDb } from '#lib/db/sqlite.ts';
 
 const db = await openMemoryDb();
-vi.mock('#lib/db/index.ts', () => ({
-  select: async (sql: string, bind?: unknown[]) => db.exec(sql, bind),
-  exec: async (sql: string, bind?: unknown[]) => void db.exec(sql, bind)
-}));
+vi.mock('#lib/db/index.ts', async () => {
+  const { createClient } = await import('#lib/db/client.ts');
+  return createClient(async (sql, bind) => db.exec(sql, bind));
+});
 
 const { exportBackup } = await import('#lib/backup/export.ts');
 const { configFromRows, DEFAULT_CONFIG } = await import('./config.ts');

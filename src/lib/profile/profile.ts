@@ -1,4 +1,4 @@
-import { exec, select } from '#lib/db/index.ts';
+import { select, transaction } from '#lib/db/index.ts';
 
 export interface Profile {
   name: string;
@@ -66,11 +66,13 @@ export async function saveProfile(profile: Profile): Promise<void> {
     skinTone: profile.skinTone
   };
   const stamp = new Date().toISOString();
-  for (const [key, value] of Object.entries(values)) {
-    await exec(
-      `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-      [key, value, stamp]
-    );
-  }
+  await transaction(async (tx) => {
+    for (const [key, value] of Object.entries(values)) {
+      await tx.exec(
+        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+        [key, value, stamp]
+      );
+    }
+  });
 }

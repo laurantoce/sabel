@@ -1,4 +1,5 @@
-import { exec, select } from '#lib/db/index.ts';
+import { exec, select, transaction } from '#lib/db/index.ts';
+import { releasePhoto } from '#lib/photos/index.ts';
 import { garmentFromRow, type Garment, type GarmentInput, type GoneHow } from './types.ts';
 
 /** Every garment on the device. Writers reload it after saving. */
@@ -61,29 +62,37 @@ export async function createGarment(input: GarmentInput): Promise<string> {
 /** Saves what the form edits. Place (and so the gone fields) changes only when `place` is given. */
 export async function updateGarment(id: string, input: GarmentInput): Promise<void> {
   const place = input.place;
-  await exec(
-    `UPDATE garments SET name = ?, category = ?, sub_type = ?, color_hex = ?, color_name = ?,
+  const old = await transaction(async (tx) => {
+    const [row] = await tx.select<{ image_path: string | null }>(
+      'SELECT image_path FROM garments WHERE id = ?',
+      [id]
+    );
+    await tx.exec(
+      `UPDATE garments SET name = ?, category = ?, sub_type = ?, color_hex = ?, color_name = ?,
        brand = ?, purchase_date = ?, purchase_price = ?, image_path = ?, notes = ?, material = ?,
        ${place ? 'place = ?, gone_on = NULL, gone_how = NULL,' : ''}
        updated_at = ?
      WHERE id = ?`,
-    [
-      input.name || null,
-      input.category,
-      input.subType,
-      input.colorHex,
-      input.colorName,
-      input.brand,
-      input.purchaseDate,
-      input.purchasePrice,
-      input.imagePath,
-      input.notes,
-      materialJson(input),
-      ...(place ? [place] : []),
-      now(),
-      id
-    ]
-  );
+      [
+        input.name || null,
+        input.category,
+        input.subType,
+        input.colorHex,
+        input.colorName,
+        input.brand,
+        input.purchaseDate,
+        input.purchasePrice,
+        input.imagePath,
+        input.notes,
+        materialJson(input),
+        ...(place ? [place] : []),
+        now(),
+        id
+      ]
+    );
+    return row?.image_path;
+  });
+  if (old && old !== input.imagePath) await releasePhoto(old);
   await loadGarments();
 }
 
@@ -121,7 +130,15 @@ export async function setFavorite(id: string, favorite: boolean): Promise<void> 
 // ponytail: a hard delete. Its outfit_garments rows go with it (ON DELETE CASCADE; the worker
 // turns foreign_keys on). Sync will need a tombstone here.
 export async function deleteGarment(id: string): Promise<void> {
-  await exec('DELETE FROM garments WHERE id = ?', [id]);
+  const old = await transaction(async (tx) => {
+    const [row] = await tx.select<{ image_path: string | null }>(
+      'SELECT image_path FROM garments WHERE id = ?',
+      [id]
+    );
+    await tx.exec('DELETE FROM garments WHERE id = ?', [id]);
+    return row?.image_path;
+  });
+  await releasePhoto(old);
   await loadGarments();
 }
 

@@ -1,4 +1,5 @@
-import { exec, select } from '#lib/db/index.ts';
+import { exec, select, transaction, type Tx } from '#lib/db/index.ts';
+import { releasePhoto } from '#lib/photos/index.ts';
 import { outfitFromRow, type Outfit, type OutfitInput } from './types.ts';
 
 /** Every outfit on the device, newest first. Writers reload it after saving. */
@@ -47,9 +48,9 @@ export async function loadOutfit(id: string): Promise<Outfit | undefined> {
   );
 }
 
-async function link(outfitId: string, garmentIds: string[], stamp: string): Promise<void> {
+async function link(tx: Tx, outfitId: string, garmentIds: string[], stamp: string): Promise<void> {
   for (const garmentId of garmentIds) {
-    await exec(
+    await tx.exec(
       'INSERT OR IGNORE INTO outfit_garments (outfit_id, garment_id, updated_at) VALUES (?, ?, ?)',
       [outfitId, garmentId, stamp]
     );
@@ -59,37 +60,41 @@ async function link(outfitId: string, garmentIds: string[], stamp: string): Prom
 export async function createOutfit(input: OutfitInput): Promise<string> {
   const id = crypto.randomUUID();
   const stamp = now();
-  await exec(
-    `INSERT INTO outfits (id, name, season, occasion, notes, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [id, input.name, input.season, input.occasion, input.notes, stamp, stamp]
-  );
-  await link(id, input.garmentIds, stamp);
+  await transaction(async (tx) => {
+    await tx.exec(
+      `INSERT INTO outfits (id, name, season, occasion, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [id, input.name, input.season, input.occasion, input.notes, stamp, stamp]
+    );
+    await link(tx, id, input.garmentIds, stamp);
+  });
   await loadOutfits();
   return id;
 }
 
 export async function updateOutfit(id: string, input: OutfitInput): Promise<void> {
   const stamp = now();
-  await exec(
-    'UPDATE outfits SET name = ?, season = ?, occasion = ?, notes = ?, updated_at = ? WHERE id = ?',
-    [input.name, input.season, input.occasion, input.notes, stamp, id]
-  );
-  // Links that stay are left alone, so their updated_at keeps saying when they were added.
-  const kept = await select<{ garment_id: string }>(
-    'SELECT garment_id FROM outfit_garments WHERE outfit_id = ?',
-    [id]
-  );
-  for (const { garment_id } of kept) {
-    // ponytail: a hard delete of a link; sync will need a tombstone here.
-    if (!input.garmentIds.includes(garment_id)) {
-      await exec('DELETE FROM outfit_garments WHERE outfit_id = ? AND garment_id = ?', [
-        id,
-        garment_id
-      ]);
+  await transaction(async (tx) => {
+    await tx.exec(
+      'UPDATE outfits SET name = ?, season = ?, occasion = ?, notes = ?, updated_at = ? WHERE id = ?',
+      [input.name, input.season, input.occasion, input.notes, stamp, id]
+    );
+    // Links that stay are left alone, so their updated_at keeps saying when they were added.
+    const kept = await tx.select<{ garment_id: string }>(
+      'SELECT garment_id FROM outfit_garments WHERE outfit_id = ?',
+      [id]
+    );
+    for (const { garment_id } of kept) {
+      // ponytail: a hard delete of a link; sync will need a tombstone here.
+      if (!input.garmentIds.includes(garment_id)) {
+        await tx.exec('DELETE FROM outfit_garments WHERE outfit_id = ? AND garment_id = ?', [
+          id,
+          garment_id
+        ]);
+      }
     }
-  }
-  await link(id, input.garmentIds, stamp);
+    await link(tx, id, input.garmentIds, stamp);
+  });
   await loadOutfits();
 }
 
@@ -104,6 +109,14 @@ export async function setOutfitFavorite(id: string, favorite: boolean): Promise<
 
 // ponytail: a hard delete; its links go with it (ON DELETE CASCADE). Sync will need a tombstone.
 export async function deleteOutfit(id: string): Promise<void> {
-  await exec('DELETE FROM outfits WHERE id = ?', [id]);
+  const old = await transaction(async (tx) => {
+    const [row] = await tx.select<{ image_path: string | null }>(
+      'SELECT image_path FROM outfits WHERE id = ?',
+      [id]
+    );
+    await tx.exec('DELETE FROM outfits WHERE id = ?', [id]);
+    return row?.image_path;
+  });
+  await releasePhoto(old);
   await loadOutfits();
 }

@@ -16,13 +16,17 @@ likes to work. Keep it current.
   cleanly (Settings → Import).
 - Backup: export/import as one zip, format in [docs/export-format.md](docs/export-format.md);
   rows go through `src/lib/db/merge.ts` (newer `updated_at` wins), the rule sync will reuse.
-  Export on Android needs a plugin (not built).
+  Export on Android goes through `@capacitor/filesystem` + `@capacitor/share` (share sheet),
+  not built on a device yet.
 - Cut-out measured in headless Chromium: ~1.4 s warm per photo; first use downloads ~19 MB
   (model 4.4 MB + single-thread ORT wasm 14.9 MB), cached. Edges are blocky (128×128 labels):
   MediaPipe edges are the planned fix if real photos need it. Asset URLs point to Hugging Face
   and jsDelivr until the repository is public (`src/lib/cutout/config.ts`).
-- Known gaps: deleting a garment leaves its photo file in OPFS; outfit writes are not in one
-  transaction; photo replace/delete in the detail viewer goes through Edit only.
+- Writes of more than one statement use `transaction(fn)` from `src/lib/db/` (other calls wait;
+  use the `tx` it passes, never the module's `select`/`exec` inside). Photo files are released
+  with `releasePhoto` when their last row goes and swept (`sweepPhotos`) at start and after an
+  import; any new place that drops an `image_path` must call `releasePhoto` after commit.
+- Known gaps: none recorded.
 - Needs the owner: a signing keystore and four repository secrets (docs/releasing.md); the
   repository public before the APK update check can find releases.
 - The owner wants everything built before testing by hand. To check in one pass: the whole
