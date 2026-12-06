@@ -22,8 +22,9 @@ answers free-text questions with outfits from your wardrobe.
 | UI | Svelte 5 (runes) + SvelteKit as a static single-page app, Tailwind v4 tokens in `src/app.css` |
 | Mobile | Capacitor 8 (Android; iOS later) |
 | Data | SQLite WASM, `opfs-sahpool` VFS, the same code in browser and WebView |
-| Cut-out | On the device: SegFormer b0 clothes (int8, ~4 MB) + MediaPipe edges (not built yet) |
-| AI | Any OpenAI-compatible API, configured by the user (not built yet) |
+| Cut-out | On the device: SegFormer b0 clothes (int8, ~4 MB) with onnxruntime-web in a worker; model and runtime downloaded on first use (`src/lib/cutout/`) |
+| AI | Any OpenAI-compatible API, configured by the user, off by default (`src/lib/ai/`, [docs/ai.md](docs/ai.md)) |
+| Updates | Service worker on the web; GitHub releases check for the APK ([docs/releasing.md](docs/releasing.md)) |
 | Sync | Optional small server, Hono + SQLite, last write wins per record (not built yet) |
 | Tests | Vitest (unit), Playwright (e2e, phone width) |
 

@@ -6,25 +6,31 @@ likes to work. Keep it current.
 
 ## State (2026-12-06)
 
-- Phase 2 of [decision 0001](docs/decisions/0001-local-first-rewrite.md) is ported: wardrobe
-  list, garment detail, garment form and batch queue, outfits (flat lay, picker), profile hub,
-  numbers, charts, settings and bag collection. Everything reads and writes the local database.
+- Phases 2–4 of [decision 0001](docs/decisions/0001-local-first-rewrite.md) are built: every
+  screen of the old app, on-device cut-out (`src/lib/cutout/`), configurable AI
+  (`src/lib/ai/`, off by default, key never exported), and update notification
+  (`src/lib/updates/`, service worker on the web, GitHub releases check on the APK,
+  [docs/releasing.md](docs/releasing.md)). Version comes only from `package.json`.
 - The old app (Angular + FastAPI) in the private repository `wardrobe-app` is still the one in
-  use and the spec for what is left. The owner's 30 garments were exported from it with
-  `scripts/export-to-sabel.mjs` and import cleanly (Settings → Import).
-- Backup: export/import of the whole wardrobe as one zip, format in
-  [docs/export-format.md](docs/export-format.md); rows go through `src/lib/db/merge.ts` (newer
-  `updated_at` wins), the rule sync will reuse. Export on Android needs a plugin (not built).
-- Next: on-device cut-out (phase 3; "Remove background" goes in `PhotoField.svelte`'s slot),
-  configurable AI (phase 4: stylist at the top of outfits, `TODO(ai)`; AI fill in the form and
-  the batch queue; outfit from a photo), update notification (service worker on the web,
-  GitHub Releases check + system installer for the APK, opt-out in settings).
+  use. The owner's 30 garments were exported with its `scripts/export-to-sabel.mjs` and import
+  cleanly (Settings → Import).
+- Backup: export/import as one zip, format in [docs/export-format.md](docs/export-format.md);
+  rows go through `src/lib/db/merge.ts` (newer `updated_at` wins), the rule sync will reuse.
+  Export on Android needs a plugin (not built).
+- Cut-out measured in headless Chromium: ~1.4 s warm per photo; first use downloads ~19 MB
+  (model 4.4 MB + single-thread ORT wasm 14.9 MB), cached. Edges are blocky (128×128 labels):
+  MediaPipe edges are the planned fix if real photos need it. Asset URLs point to Hugging Face
+  and jsDelivr until the repository is public (`src/lib/cutout/config.ts`).
 - Known gaps: deleting a garment leaves its photo file in OPFS; outfit writes are not in one
   transaction; photo replace/delete in the detail viewer goes through Edit only.
-- The owner wants everything ported before testing by hand. To check by hand in one pass at the
-  end: the whole flow with real data in the browser, then on an Android device (SQLite WASM with
-  OPFS in the WebView, sheet drag and Android back, camera input, photo saving, flat lay with
-  real cut-outs, dark mode tiles).
+- Needs the owner: a signing keystore and four repository secrets (docs/releasing.md); the
+  repository public before the APK update check can find releases.
+- The owner wants everything built before testing by hand. To check in one pass: the whole
+  flow with real data in the browser (import, edit, outfits, cut-out on real photos, AI with a
+  real provider), then on an Android device (SQLite WASM with OPFS in the WebView, sheet drag and
+  Android back, camera input, photo saving, CapacitorHttp for AI, update banner and APK download
+  hand-off, dark mode tiles).
+- Next after that: optional sync server (phase 5), then release (phase 6).
 
 ## Design rules (agreed with the owner, carried over)
 
