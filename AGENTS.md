@@ -4,22 +4,27 @@ Read [CONTEXT.md](CONTEXT.md) for the product, stack and architecture, and
 [docs/decisions](docs/decisions/) for why. This file covers where work stopped and how the owner
 likes to work. Keep it current.
 
-## State (2026-11-30)
+## State (2026-12-06)
 
-- Phase 2 of [decision 0001](docs/decisions/0001-local-first-rewrite.md) has started: the shell
-  (routes, bottom bar, tokens, i18n), the local SQLite database and Capacitor Android are in
-  place. No screen has been ported yet.
-- The old app (Angular + FastAPI) lives in the private repository `wardrobe-app` next to this
-  one and is still the app in use. Its screens, `AGENTS.md` design rules and e2e specs are the
-  spec for the port. Port one screen at a time, keeping the look and behavior.
-- Next: port the wardrobe (closet-ordered list, places, filters, garment sheet), then outfits
-  (with the stylist), profile.
-- Backup (2026-12-06): export/import of the whole wardrobe as one zip, format in
+- Phase 2 of [decision 0001](docs/decisions/0001-local-first-rewrite.md) is ported: wardrobe
+  list, garment detail, garment form and batch queue, outfits (flat lay, picker), profile hub,
+  numbers, charts, settings and bag collection. Everything reads and writes the local database.
+- The old app (Angular + FastAPI) in the private repository `wardrobe-app` is still the one in
+  use and the spec for what is left. The owner's 30 garments were exported from it with
+  `scripts/export-to-sabel.mjs` and import cleanly (Settings → Import).
+- Backup: export/import of the whole wardrobe as one zip, format in
   [docs/export-format.md](docs/export-format.md); rows go through `src/lib/db/merge.ts` (newer
   `updated_at` wins), the rule sync will reuse. Export on Android needs a plugin (not built).
-  The owner's data comes from the old server with `scripts/export-to-sabel.mjs` in `wardrobe-app`
-  (not yet run against the real server).
-- Not verified on a device: SQLite WASM with OPFS in the Android WebView.
+- Next: on-device cut-out (phase 3; "Remove background" goes in `PhotoField.svelte`'s slot),
+  configurable AI (phase 4: stylist at the top of outfits, `TODO(ai)`; AI fill in the form and
+  the batch queue; outfit from a photo), update notification (service worker on the web,
+  GitHub Releases check + system installer for the APK, opt-out in settings).
+- Known gaps: deleting a garment leaves its photo file in OPFS; outfit writes are not in one
+  transaction; photo replace/delete in the detail viewer goes through Edit only.
+- The owner wants everything ported before testing by hand. To check by hand in one pass at the
+  end: the whole flow with real data in the browser, then on an Android device (SQLite WASM with
+  OPFS in the WebView, sheet drag and Android back, camera input, photo saving, flat lay with
+  real cut-outs, dark mode tiles).
 
 ## Design rules (agreed with the owner, carried over)
 

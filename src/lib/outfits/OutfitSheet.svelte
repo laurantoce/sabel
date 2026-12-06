@@ -7,6 +7,7 @@
   import { askConfirm } from '#lib/ui/confirm.svelte.ts';
   import Icon from '#lib/ui/Icon.svelte';
   import Sheet from '#lib/ui/Sheet.svelte';
+  import { flash } from '#lib/ui/toast.svelte.ts';
   import FlatLay from './FlatLay.svelte';
   import GarmentThumb from './GarmentThumb.svelte';
   import { filterPick, pickable, pickCategories } from './pick.ts';
@@ -110,7 +111,7 @@
         id = outfit.id;
       } else {
         id = await createOutfit(input);
-        // TODO(toast): outfits.created
+        flash(t('outfits.created'));
       }
       initial = snapshot();
       onsaved(id);
