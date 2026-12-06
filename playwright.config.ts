@@ -7,6 +7,11 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
   // Workers are blocked unless a test opts in (e2e/updates.e2e.ts): a cache would hide reloads.
-  use: { locale: 'en-US', serviceWorkers: 'block', baseURL: `http://localhost:${port}` },
+  use: {
+    locale: 'en-US',
+    serviceWorkers: 'block',
+    baseURL: `http://localhost:${port}`,
+    trace: 'retain-on-failure'
+  },
   webServer: { command: `npm run build && npm run preview -- --port ${port} --strictPort`, port }
 });
