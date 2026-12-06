@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// One source of truth: package.json. versionCode = major * 10000 + minor * 100 + patch.
+def appVersion = new groovy.json.JsonSlurper().parseText(file('../../package.json').text).version
+def (major, minor, patch) = appVersion.tokenize('.-').take(3).collect { it as int }
+
+// Release signing is configured only when the keystore is given (CI: repository secrets).
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def canSign = keystorePath && System.getenv('ANDROID_KEYSTORE_PASSWORD') &&
+    System.getenv('ANDROID_KEY_ALIAS') && System.getenv('ANDROID_KEY_PASSWORD')
+
 android {
     namespace = "app.sabel"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +16,8 @@ android {
         applicationId "app.sabel"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode major * 10000 + minor * 100 + patch
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +25,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (canSign) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (canSign) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

@@ -454,7 +454,16 @@ export const EN_TRANSLATIONS = {
   'ai.unmatched': 'Also visible, not in your wardrobe: {list}',
   'ai.matchPhoto': 'Find garments from a photo',
   'ai.batchNote': 'sent to the AI provider, one photo at a time',
-  'ai.nothingYet': 'Nothing yet. Ask a question above to get your first suggestions.'
+  'ai.nothingYet': 'Nothing yet. Ask a question above to get your first suggestions.',
+  // updates
+  'updates.available': 'New version {version}',
+  'updates.availableWeb': 'New version',
+  'updates.update': 'Update',
+  'updates.version': 'Version',
+  'updates.check': 'Check for updates',
+  'updates.checkHint': 'In the Android app, asks GitHub once a day if a new version exists.',
+  'updates.on': 'On',
+  'updates.off': 'Off'
 } as const;
 
 export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
@@ -914,7 +923,17 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'ai.unmatched': 'Visibili ma non nel tuo armadio: {list}',
   'ai.matchPhoto': 'Trova i capi da una foto',
   'ai.batchNote': 'inviate al fornitore AI, una foto alla volta',
-  'ai.nothingYet': 'Ancora niente. Fai una domanda qui sopra per i primi suggerimenti.'
+  'ai.nothingYet': 'Ancora niente. Fai una domanda qui sopra per i primi suggerimenti.',
+  // updates
+  'updates.available': 'Nuova versione {version}',
+  'updates.availableWeb': 'Nuova versione',
+  'updates.update': 'Aggiorna',
+  'updates.version': 'Versione',
+  'updates.check': 'Cerca aggiornamenti',
+  'updates.checkHint':
+    "Nell'app Android chiede a GitHub una volta al giorno se c'è una nuova versione.",
+  'updates.on': 'Sì',
+  'updates.off': 'No'
 };
 
 export const TRANSLATIONS = {

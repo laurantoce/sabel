@@ -40,3 +40,7 @@ android/app/src/main/res/xml/config.xml
 *.aab
 playwright-report
 sabel-*.zip
+
+# Android signing keys never go in the repository
+*.jks
+*.keystore

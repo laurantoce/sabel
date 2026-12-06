@@ -6,6 +6,7 @@ const port = Number(process.env.PW_PORT ?? 4173);
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
-  use: { locale: 'en-US', baseURL: `http://localhost:${port}` },
+  // Workers are blocked unless a test opts in (e2e/updates.e2e.ts): a cache would hide reloads.
+  use: { locale: 'en-US', serviceWorkers: 'block', baseURL: `http://localhost:${port}` },
   webServer: { command: `npm run build && npm run preview -- --port ${port} --strictPort`, port }
 });

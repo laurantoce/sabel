@@ -1,5 +1,6 @@
 <script lang="ts">
   import '../app.css';
+  import { Capacitor } from '@capacitor/core';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -10,6 +11,7 @@
   import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
   import Icon, { type IconName } from '#lib/ui/Icon.svelte';
   import Toast from '#lib/ui/Toast.svelte';
+  import UpdateBanner from '#lib/updates/UpdateBanner.svelte';
 
   let { children } = $props();
 
@@ -33,7 +35,14 @@
     void goto(`/${addSections.includes(section) ? section : 'wardrobe'}?adding=1`);
   }
 
-  onMount(handleAndroidBack);
+  onMount(() => {
+    handleAndroidBack();
+    // The service worker on the web, GitHub in the APK; loaded only where used.
+    const updates = Capacitor.isNativePlatform()
+      ? import('#lib/updates/native.ts').then((m) => m.startNativeUpdates())
+      : import('#lib/updates/web.ts').then((m) => m.startWebUpdates());
+    updates.catch(() => {});
+  });
 </script>
 
 <div class="flex h-full">
@@ -99,3 +108,4 @@
 
 <ConfirmDialog />
 <Toast />
+<UpdateBanner />

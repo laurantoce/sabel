@@ -30,6 +30,8 @@
   } from '#lib/profile/profile.ts';
   import { askConfirm } from '#lib/ui/confirm.svelte.ts';
   import TopBar from '#lib/ui/TopBar.svelte';
+  import { KEY_CHECK } from '#lib/updates/check.ts';
+  import { settingsStore } from '#lib/updates/store.ts';
 
   let saved = $state<Profile>();
   let name = $state('');
@@ -178,6 +180,16 @@
     } finally {
       aiBusy = false;
     }
+  }
+
+  // Update check (Android app only): on unless the saved value says off.
+  let checkUpdates = $state(true);
+  $effect(() => {
+    void settingsStore.get(KEY_CHECK).then((v) => (checkUpdates = v !== 'off'));
+  });
+  function setCheckUpdates(on: boolean) {
+    checkUpdates = on;
+    void settingsStore.set(KEY_CHECK, on ? 'on' : 'off');
   }
 
   // Backup: the whole wardrobe as one zip.
@@ -506,5 +518,22 @@
       onchange={doImport}
     />
     <p class="meta mt-3" role="status">{status}</p>
+  </section>
+
+  <section class="mt-8">
+    <fieldset class="border-y border-line py-4">
+      <legend class="sr-only">{t('updates.check')}</legend>
+      <p class="meta mb-1" aria-hidden="true">{t('updates.check')}</p>
+      <div class="words">
+        <button type="button" aria-pressed={checkUpdates} onclick={() => setCheckUpdates(true)}>
+          {t('updates.on')}
+        </button>
+        <button type="button" aria-pressed={!checkUpdates} onclick={() => setCheckUpdates(false)}>
+          {t('updates.off')}
+        </button>
+      </div>
+      <p class="meta mt-2">{t('updates.checkHint')}</p>
+    </fieldset>
+    <p class="meta mt-4" data-testid="app-version">{t('updates.version')} {__APP_VERSION__}</p>
   </section>
 </div>
