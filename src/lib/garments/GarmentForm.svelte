@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { garmentPatch } from '#lib/ai/apply.ts';
+  import AiFill from '#lib/ai/AiFill.svelte';
+  import type { GarmentAnalysis } from '#lib/ai/parse.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
   import type { TranslationKey } from '#lib/i18n/translations.ts';
   import type { CutoutMode } from '#lib/cutout/index.ts';
@@ -29,6 +32,7 @@
     defaultPlace = 'wardrobe',
     multiple = false,
     queued = false,
+    autoAi = false,
     photo = null,
     cutout = null,
     onsave,
@@ -44,6 +48,8 @@
     multiple?: boolean;
     /** Part of a queue: the submit reads "Save and next" and a Skip button appears. */
     queued?: boolean;
+    /** Ask the AI about the photo as soon as it is shown (chosen once for the batch queue). */
+    autoAi?: boolean;
     /** A photo picked elsewhere (the batch queue), shown as if it was picked here. */
     photo?: File | null;
     /** Remove the background of that photo as soon as it is shown (the batch queue's choice). */
@@ -84,6 +90,13 @@
     return initial || v.category !== 'other' ? t(`category.${v.category}` as TranslationKey) : null;
   });
   const materialText = $derived(materialSummary(v.materials, matLabel) || null);
+
+  /** Fills the form from the AI's answer; returns how many fields it set. */
+  function applyAi(analysis: GarmentAnalysis): number {
+    const { patch, count } = garmentPatch(analysis, v.category);
+    Object.assign(v, patch);
+    return count;
+  }
 
   function pickType(category: string, type: string) {
     v.category = category;
@@ -138,7 +151,11 @@
       {multiple}
       {onbatch}
       autoCutout={cutout}
-    />
+    >
+      {#snippet children(file)}
+        <AiFill {file} auto={autoAi} onresult={applyAi} />
+      {/snippet}
+    </PhotoField>
     {#if photoError}
       <p class="mt-2 text-xs text-danger" role="alert">{t(photoError)}</p>
     {/if}

@@ -1,4 +1,13 @@
 <script lang="ts">
+  import {
+    isReady,
+    PRESETS,
+    PROVIDERS,
+    parseModels,
+    type AiConfig,
+    type Provider
+  } from '#lib/ai/config.ts';
+  import { loadAiConfig, saveAiConfig } from '#lib/ai/store.ts';
   import { downloadBackup, exportBackup } from '#lib/backup/export.ts';
   import { importBackup } from '#lib/backup/import.ts';
   import { lang, setLanguage, t } from '#lib/i18n/index.svelte.ts';
@@ -91,6 +100,85 @@
 
   const toggleGender = (g: string) => (gender = gender === g ? null : g);
   const toggleTone = (tone: string) => (skinTone = skinTone === tone ? null : tone);
+
+  // AI: off until turned on. Every change is stored at once; the key stays in this database.
+  let ai = $state<AiConfig>();
+  let modelsText = $state('');
+  let aiBusy = $state(false);
+  let aiStatus = $state('');
+  let aiFailed = $state(false);
+
+  $effect(() => {
+    void loadAiConfig().then((c) => {
+      ai = c;
+      modelsText = c.models.join(', ');
+    });
+  });
+
+  // Saves run one after another, each with the values as they were when it was asked for.
+  let queue = Promise.resolve();
+  let pendingSaves = 0;
+
+  function persistAi(): Promise<void> {
+    if (!ai) return Promise.resolve();
+    ai.models = parseModels(modelsText);
+    modelsText = ai.models.join(', ');
+    const snapshot = $state.snapshot(ai);
+    aiStatus = '';
+    aiFailed = false;
+    pendingSaves++;
+    queue = queue
+      .then(() => saveAiConfig(snapshot))
+      .then(
+        () => {
+          if (--pendingSaves === 0) aiStatus = t('common.saved');
+        },
+        (e) => {
+          pendingSaves--;
+          aiFailed = true;
+          aiStatus = e instanceof Error ? e.message : String(e);
+        }
+      );
+    return queue;
+  }
+
+  function setAiEnabled(on: boolean) {
+    if (!ai) return;
+    ai.enabled = on;
+    void persistAi();
+  }
+
+  function setProvider(p: Provider) {
+    if (!ai) return;
+    ai.provider = p;
+    // A preset brings its address and models; "custom" keeps what was typed.
+    if (p !== 'custom') {
+      ai.baseUrl = PRESETS[p].baseUrl;
+      modelsText = PRESETS[p].models.join(', ');
+    }
+    void persistAi();
+  }
+
+  async function testAi() {
+    if (!ai || aiBusy) return;
+    await persistAi();
+    aiBusy = true;
+    aiFailed = false;
+    aiStatus = t('ai.testing');
+    try {
+      const { testConnection } = await import('#lib/ai/service.ts');
+      const model = await testConnection($state.snapshot(ai));
+      aiStatus = t('ai.testOk').replace('{model}', model);
+    } catch (e) {
+      aiFailed = true;
+      aiStatus = t('ai.testFailed').replace(
+        '{message}',
+        e instanceof Error ? e.message : String(e)
+      );
+    } finally {
+      aiBusy = false;
+    }
+  }
 
   // Backup: the whole wardrobe as one zip.
   let picker: HTMLInputElement | undefined = $state();
@@ -290,6 +378,101 @@
         {/each}
       </div>
     </fieldset>
+  </section>
+
+  <section class="mt-8" aria-labelledby="ai-heading">
+    <h2 id="ai-heading" class="font-serif text-2xl italic">{t('ai.settings')}</h2>
+    <p class="mt-1 text-sm text-muted">{t('ai.settingsNote')}</p>
+
+    {#if ai}
+      <fieldset class="mt-3 border-y border-line py-4">
+        <legend class="sr-only">{t('ai.settings')}</legend>
+        <div class="words">
+          <button type="button" aria-pressed={!ai.enabled} onclick={() => setAiEnabled(false)}>
+            {t('ai.off')}
+          </button>
+          <button type="button" aria-pressed={ai.enabled} onclick={() => setAiEnabled(true)}>
+            {t('ai.on')}
+          </button>
+        </div>
+      </fieldset>
+
+      {#if ai.enabled}
+        <fieldset class="border-b border-line py-4">
+          <legend class="sr-only">{t('ai.provider')}</legend>
+          <p class="meta mb-1" aria-hidden="true">{t('ai.provider')}</p>
+          <div class="words">
+            {#each PROVIDERS as p (p)}
+              <button type="button" aria-pressed={ai.provider === p} onclick={() => setProvider(p)}>
+                {t(`ai.provider.${p}`)}
+              </button>
+            {/each}
+          </div>
+          {#if ai.provider === 'ollama'}
+            <p class="mt-2 text-xs text-muted">{t('ai.ollamaHint')}</p>
+          {/if}
+        </fieldset>
+
+        <div class="rows">
+          <label class="tag-row">
+            <span class="meta">{t('ai.baseUrl')}</span>
+            <input
+              class="tag-input"
+              type="url"
+              autocomplete="off"
+              spellcheck="false"
+              bind:value={ai.baseUrl}
+              onchange={persistAi}
+              placeholder="https://…/v1"
+            />
+          </label>
+          <label class="tag-row">
+            <span class="meta">{t('ai.apiKey')}</span>
+            <input
+              class="tag-input"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              bind:value={ai.apiKey}
+              onchange={persistAi}
+              placeholder="—"
+            />
+          </label>
+          <label class="tag-row">
+            <span class="meta">{t('ai.models')}</span>
+            <input
+              class="tag-input"
+              autocomplete="off"
+              spellcheck="false"
+              bind:value={modelsText}
+              onchange={persistAi}
+              placeholder="—"
+            />
+          </label>
+        </div>
+        <p class="meta mt-2">{t('ai.apiKeyHint')} · {t('ai.modelsHint')}</p>
+
+        <div class="mt-3 flex items-baseline justify-between gap-3">
+          <button
+            type="button"
+            disabled={aiBusy || !isReady(ai)}
+            onclick={testAi}
+            class="min-h-11 cursor-pointer font-medium text-accent disabled:opacity-50"
+          >
+            {t('ai.test')}
+          </button>
+          <span class="meta">{t('ai.online')}</span>
+        </div>
+        {#if !isReady(ai)}
+          <p class="meta">{t('ai.incomplete')}</p>
+        {/if}
+      {/if}
+      {#if aiStatus}
+        <p class="mt-1 text-xs {aiFailed ? 'text-danger' : 'text-muted'}" role="status">
+          {aiStatus}
+        </p>
+      {/if}
+    {/if}
   </section>
 
   <section class="mt-8">

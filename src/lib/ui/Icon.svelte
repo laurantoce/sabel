@@ -13,7 +13,8 @@
     | 'check'
     | 'arrow-right'
     | 'camera'
-    | 'image';
+    | 'image'
+    | 'sparkles';
 </script>
 
 <script lang="ts">
@@ -85,5 +86,10 @@
     <rect x="3" y="3" width="18" height="18" rx="2" />
     <circle cx="9" cy="9" r="2" />
     <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
+  {:else if name === 'sparkles'}
+    <path
+      d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"
+    />
+    <path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" />
   {/if}
 </svg>

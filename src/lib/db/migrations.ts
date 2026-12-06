@@ -58,6 +58,16 @@ export const MIGRATIONS: string[] = [
     value TEXT,
     updated_at TEXT NOT NULL DEFAULT (${NOW})
   );
+  `,
+  // Past stylist suggestions: what was asked and the answer (a JSON array), kept on the device.
+  `
+  CREATE TABLE suggestions (
+    id TEXT PRIMARY KEY,
+    question TEXT,
+    result TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (${NOW}),
+    updated_at TEXT NOT NULL DEFAULT (${NOW})
+  );
   `
 ];
 

@@ -1,6 +1,9 @@
 <script lang="ts">
   import CutoutChoice from '#lib/cutout/CutoutChoice.svelte';
   import type { CutoutMode } from '#lib/cutout/index.ts';
+  import { onMount } from 'svelte';
+  import { isReady } from '#lib/ai/config.ts';
+  import { loadAiConfig } from '#lib/ai/store.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
   import type { ViewHost } from '#lib/ui/FieldRow.svelte';
   import Icon from '#lib/ui/Icon.svelte';
@@ -29,6 +32,17 @@
   let started = $state(false);
   let cutout = $state<CutoutMode | null>(null);
 
+  // The AI block of the start step shows only when a provider is set up.
+  let aiAvailable = $state<boolean>();
+  let useAi = $state(true);
+
+  onMount(() => {
+    void loadAiConfig().then(
+      (c) => (aiAvailable = isReady(c)),
+      () => (aiAvailable = false)
+    );
+  });
+
   function next() {
     if (index + 1 >= files.length) onfinished();
     else index++;
@@ -47,6 +61,20 @@
     <h3 class="meta">{t('photo.background')}</h3>
     <CutoutChoice bind:value={cutout} allowNone />
   </section>
+  {#if aiAvailable}
+    <section class="mt-4 flex flex-col gap-1">
+      <h3 class="meta">{t('batch.fillWithAi')} · {t('ai.online')}</h3>
+      <div class="words">
+        <button type="button" aria-pressed={useAi} onclick={() => (useAi = true)}>
+          {t('batch.yes')}
+        </button>
+        <button type="button" aria-pressed={!useAi} onclick={() => (useAi = false)}>
+          {t('batch.no')}
+        </button>
+      </div>
+      <p class="meta">{t('ai.batchNote')}</p>
+    </section>
+  {/if}
   <p class="mt-4 text-xs text-muted">{t('batch.note')}</p>
   <div class="sheet-footer">
     <button
@@ -75,6 +103,7 @@
       defaultPlace={place}
       photo={files[index]}
       {cutout}
+      autoAi={aiAvailable === true && useAi}
       onsave={save}
       onskip={next}
     />

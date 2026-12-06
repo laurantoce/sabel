@@ -1,5 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { isReady, type AiConfig } from '#lib/ai/config.ts';
+  import { loadAiConfig } from '#lib/ai/store.ts';
   import { page } from '$app/state';
   import { garments, loadGarments } from '#lib/garments/store.svelte.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
@@ -14,7 +16,10 @@
 
   const closeSheet = () => goto(page.url.pathname, { replaceState: true });
 
+  let ai = $state<AiConfig>();
+
   $effect(() => {
+    void loadAiConfig().then((c) => (ai = c));
     void loadGarments();
     void loadOutfits();
   });
@@ -37,8 +42,25 @@
   </button>
 </header>
 
-<!-- TODO(ai): the stylist question and the link to past suggestions (`/ai`) sit here, once an AI
-     provider can be set up. -->
+<!-- The stylist is online: it only opens when a provider is set up, and says so when not. -->
+{#if ai}
+  {#if isReady(ai)}
+    <a
+      href="/ai"
+      class="flex min-h-12 items-center justify-between gap-3 border-b border-line py-3 text-accent"
+    >
+      <span class="flex items-center gap-2"><Icon name="sparkles" size={16} />{t('ai.ask')}</span>
+      <span class="meta">{t('ai.online')} · {t('outfits.pastSuggestions')}</span>
+    </a>
+  {:else}
+    <div class="flex min-h-12 items-center justify-between gap-3 border-b border-line py-3">
+      <span class="text-sm text-muted">{t('ai.needsSetup')}</span>
+      <a href="/profile/settings" class="shrink-0 font-medium text-accent underline">
+        {t('ai.setUp')}
+      </a>
+    </div>
+  {/if}
+{/if}
 
 {#if !outfits.loaded || !garments.loaded}
   <p class="py-16 text-center text-sm text-muted">{t('common.loading')}</p>

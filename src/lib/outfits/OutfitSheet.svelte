@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import AiOutfitMatch from '#lib/ai/AiOutfitMatch.svelte';
   import { garmentLabel } from '#lib/garments/label.ts';
   import { garments } from '#lib/garments/store.svelte.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
@@ -72,6 +73,11 @@
 
   function toggle(id: string) {
     selected = selectedSet.has(id) ? selected.filter((x) => x !== id) : [...selected, id];
+  }
+
+  /** Adds the garments the AI found in a photo of the look. */
+  function addMatched(ids: string[]) {
+    selected = [...selected, ...ids.filter((id) => !selectedSet.has(id))];
   }
 
   /** Picking the current value again clears it. */
@@ -247,6 +253,8 @@
           </div>
         {/if}
       </div>
+
+      <AiOutfitMatch onmatched={addMatched} />
 
       <div class="pt-3 pb-1" role="group" aria-label={t('common.season')}>
         <span class="meta">{t('common.season')}</span>
