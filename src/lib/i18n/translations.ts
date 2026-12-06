@@ -395,6 +395,8 @@ export const EN_TRANSLATIONS = {
   'backup.imported':
     'Imported {garments} garments, {outfits} outfits, {photos} photos ({skipped} skipped).',
   'backup.failed': 'Backup failed: {message}',
+  // outfits
+  'outfits.emptyBodyLocal': 'Tap + and combine pieces from your wardrobe.',
 } as const;
 
 export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
@@ -792,6 +794,8 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'backup.imported':
     'Importati {garments} capi, {outfits} outfit, {photos} foto ({skipped} saltate).',
   'backup.failed': 'Backup non riuscito: {message}',
+  // outfits
+  'outfits.emptyBodyLocal': 'Tocca + e abbina i capi del tuo armadio.',
 };
 
 export const TRANSLATIONS = {

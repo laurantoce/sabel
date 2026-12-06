@@ -9,7 +9,8 @@
     | 'chevron-left'
     | 'pencil'
     | 'trash'
-    | 'bag';
+    | 'bag'
+    | 'check';
 </script>
 
 <script lang="ts">
@@ -70,5 +71,7 @@
   {:else if name === 'user'}
     <circle cx="12" cy="8" r="4" />
     <path d="M4 21c0-4 3.58-7 8-7s8 3 8 7" />
+  {:else if name === 'check'}
+    <path d="M20 6 9 17l-5-5" />
   {/if}
 </svg>
