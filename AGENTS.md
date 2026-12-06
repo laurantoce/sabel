@@ -14,7 +14,11 @@ likes to work. Keep it current.
   spec for the port. Port one screen at a time, keeping the look and behavior.
 - Next: port the wardrobe (closet-ordered list, places, filters, garment sheet), then outfits
   (with the stylist), profile.
-  Phase 1 (export from the old app in an open format) is still to do, in the old repository.
+- Backup (2026-12-06): export/import of the whole wardrobe as one zip, format in
+  [docs/export-format.md](docs/export-format.md); rows go through `src/lib/db/merge.ts` (newer
+  `updated_at` wins), the rule sync will reuse. Export on Android needs a plugin (not built).
+  The owner's data comes from the old server with `scripts/export-to-sabel.mjs` in `wardrobe-app`
+  (not yet run against the real server).
 - Not verified on a device: SQLite WASM with OPFS in the Android WebView.
 
 ## Design rules (agreed with the owner, carried over)

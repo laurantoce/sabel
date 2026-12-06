@@ -386,6 +386,14 @@ export const EN_TRANSLATIONS = {
   'auth.password': 'Password',
   'auth.loggedOutSubtitle': 'Sign in again when you are ready',
   'auth.invalidCredentials': 'Incorrect email or password',
+  'backup.export': 'Export',
+  'backup.exportHint': 'Save the whole wardrobe as one zip file.',
+  'backup.import': 'Import',
+  'backup.importHint': 'Add or update pieces from a Sabel zip file.',
+  'backup.working': 'Working...',
+  'backup.imported':
+    'Imported {garments} garments, {outfits} outfits, {photos} photos ({skipped} skipped).',
+  'backup.failed': 'Backup failed: {message}',
 } as const;
 
 export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
@@ -774,6 +782,14 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'auth.password': 'Password',
   'auth.loggedOutSubtitle': 'Accedi di nuovo quando sei pronto',
   'auth.invalidCredentials': 'Email o password non corretti',
+  'backup.export': 'Esporta',
+  'backup.exportHint': "Salva tutto l'armadio in un unico file zip.",
+  'backup.import': 'Importa',
+  'backup.importHint': 'Aggiungi o aggiorna capi da un file zip di Sabel.',
+  'backup.working': 'Un momento...',
+  'backup.imported':
+    'Importati {garments} capi, {outfits} outfit, {photos} foto ({skipped} saltate).',
+  'backup.failed': 'Backup non riuscito: {message}',
 };
 
 export const TRANSLATIONS = {

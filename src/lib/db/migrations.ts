@@ -50,10 +50,18 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (outfit_id, garment_id)
   );
   CREATE INDEX outfit_garments_garment ON outfit_garments(garment_id);
+  `,
+  // Profile fields as key/value (name, gender, skinTone, age). Language stays in localStorage.
+  `
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at TEXT NOT NULL DEFAULT (${NOW})
+  );
   `
 ];
 
-// ponytail: material is a JSON array in a TEXT column (as in the old API), parse in the app.
+// ponytail: material is a JSON array of {name, pct} in a TEXT column, parse in the app.
 // updated_at has a default for inserts only; writers must set it on every update.
 
 export function migrate(db: Db): void {
