@@ -85,7 +85,6 @@ export async function updateOutfit(id: string, input: OutfitInput): Promise<void
       [id]
     );
     for (const { garment_id } of kept) {
-      // ponytail: a hard delete of a link; sync will need a tombstone here.
       if (!input.garmentIds.includes(garment_id)) {
         await tx.exec('DELETE FROM outfit_garments WHERE outfit_id = ? AND garment_id = ?', [
           id,
@@ -107,7 +106,7 @@ export async function setOutfitFavorite(id: string, favorite: boolean): Promise<
   await loadOutfits();
 }
 
-// ponytail: a hard delete; its links go with it (ON DELETE CASCADE). Sync will need a tombstone.
+// A hard delete (a trigger leaves the sync tombstone); its links go with it (ON DELETE CASCADE).
 export async function deleteOutfit(id: string): Promise<void> {
   const old = await transaction(async (tx) => {
     const [row] = await tx.select<{ image_path: string | null }>(

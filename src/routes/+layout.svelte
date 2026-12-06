@@ -5,6 +5,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { handleAndroidBack } from '#lib/android-back.ts';
+  import { select } from '#lib/db/index.ts';
   import { sweepPhotos } from '#lib/photos/index.ts';
   import '#lib/profile/appearance.svelte.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
@@ -43,6 +44,11 @@
       ? import('#lib/updates/native.ts').then((m) => m.startNativeUpdates())
       : import('#lib/updates/web.ts').then((m) => m.startWebUpdates());
     updates.catch(() => {});
+    // Sync is optional: its code loads only on a device that has been connected.
+    void (async () => {
+      if (!(await select(`SELECT 1 FROM settings WHERE key = 'sync.token'`)).length) return;
+      (await import('#lib/sync/scheduler.ts')).startSync();
+    })().catch(() => {});
     // Photo files no garment or outfit points to (a crash between saving and writing) go once
     // the browser is idle.
     const sweep = () => void sweepPhotos().catch(() => {});

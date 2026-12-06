@@ -51,7 +51,7 @@ export async function listSuggestionSets(): Promise<SuggestionSet[]> {
   }));
 }
 
-// ponytail: a hard delete; sync will need a tombstone here, like the other tables.
+// A trigger leaves the tombstone sync needs.
 export async function deleteSuggestionSet(id: string): Promise<void> {
   await exec('DELETE FROM suggestions WHERE id = ?', [id]);
 }

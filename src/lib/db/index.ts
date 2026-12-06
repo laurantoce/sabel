@@ -2,7 +2,7 @@
 // this is the thin main-thread client. Same code in the browser and the Capacitor WebView.
 import { createClient, type Rows } from './client.ts';
 
-export type { Tx } from './client.ts';
+export type { DbClient, Tx } from './client.ts';
 
 type Reply = { id: number; rows?: Rows; error?: string };
 
@@ -25,4 +25,4 @@ function call(sql: string, bind?: unknown[]): Promise<Rows> {
   });
 }
 
-export const { select, exec, transaction } = createClient(call);
+export const { select, exec, transaction, onWrite } = createClient(call);

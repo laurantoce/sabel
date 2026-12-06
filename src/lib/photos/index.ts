@@ -50,12 +50,25 @@ export async function savePhoto(blob: Blob): Promise<string> {
 
 async function store(webp: Blob): Promise<string> {
   const name = `${await sha256Hex(await webp.arrayBuffer())}.webp`;
+  await write(name, webp);
+  return name;
+}
+
+/** Stores a file under the name it already has (sync downloads), after checking that the name
+ *  is the SHA-256 of the bytes. */
+export async function putPhoto(name: string, blob: Blob): Promise<void> {
+  if ((await sha256Hex(await blob.arrayBuffer())) !== name.split('.')[0])
+    throw new Error(`Photo ${name} does not match its name`);
+  await write(name, blob);
+}
+
+async function write(name: string, webp: Blob): Promise<void> {
   stored.set(name, Date.now());
 
   const d = await dir();
   if (!d) {
     memory.set(name, webp);
-    return name;
+    return;
   }
   try {
     await d.getFileHandle(name);
@@ -64,7 +77,6 @@ async function store(webp: Blob): Promise<string> {
     await w.write(webp);
     await w.close();
   }
-  return name;
 }
 
 export async function readPhoto(name: string): Promise<Blob | undefined> {

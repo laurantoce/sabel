@@ -465,7 +465,32 @@ export const EN_TRANSLATIONS = {
   'updates.check': 'Check for updates',
   'updates.checkHint': 'In the Android app, asks GitHub once a day if a new version exists.',
   'updates.on': 'On',
-  'updates.off': 'Off'
+  'updates.off': 'Off',
+  // sync
+  'sync.title': 'Sync',
+  'sync.note':
+    'Keep several devices in step through a small server you run yourself. Your data goes only to the address you enter.',
+  'sync.server': 'Server',
+  'sync.code': 'Pairing code',
+  'sync.deviceName': 'This device',
+  'sync.connect': 'Connect',
+  'sync.connecting': 'Connecting...',
+  'sync.connectFailed': 'Could not connect: {message}',
+  'sync.syncedAgo': 'Synced {when}',
+  'sync.never': 'Not synced yet',
+  'sync.running': 'Syncing...',
+  'sync.failed': 'Sync failed: {message}',
+  'sync.now': 'Sync now',
+  'sync.addDevice': 'Add a device',
+  'sync.codeHint': 'Enter this code on the other device within 15 minutes.',
+  'sync.devices': 'Devices',
+  'sync.thisDevice': 'this device',
+  'sync.revoke': 'Remove',
+  'sync.revokeTitle': 'Remove {name}?',
+  'sync.revokeMessage': 'It stops syncing and has to be paired again.',
+  'sync.disconnect': 'Disconnect',
+  'sync.disconnectTitle': 'Disconnect from the server?',
+  'sync.disconnectMessage': 'This device keeps its data and stops syncing.'
 } as const;
 
 export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
@@ -937,7 +962,32 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'updates.checkHint':
     "Nell'app Android chiede a GitHub una volta al giorno se c'è una nuova versione.",
   'updates.on': 'Sì',
-  'updates.off': 'No'
+  'updates.off': 'No',
+  // sync
+  'sync.title': 'Sincronizzazione',
+  'sync.note':
+    'Tieni allineati più dispositivi con un piccolo server tuo. I dati vanno solo all’indirizzo che inserisci.',
+  'sync.server': 'Server',
+  'sync.code': 'Codice di abbinamento',
+  'sync.deviceName': 'Questo dispositivo',
+  'sync.connect': 'Collega',
+  'sync.connecting': 'Collego...',
+  'sync.connectFailed': 'Collegamento non riuscito: {message}',
+  'sync.syncedAgo': 'Sincronizzato {when}',
+  'sync.never': 'Non ancora sincronizzato',
+  'sync.running': 'Sincronizzo...',
+  'sync.failed': 'Sincronizzazione non riuscita: {message}',
+  'sync.now': 'Sincronizza ora',
+  'sync.addDevice': 'Aggiungi un dispositivo',
+  'sync.codeHint': 'Inserisci questo codice sull’altro dispositivo entro 15 minuti.',
+  'sync.devices': 'Dispositivi',
+  'sync.thisDevice': 'questo dispositivo',
+  'sync.revoke': 'Rimuovi',
+  'sync.revokeTitle': 'Rimuovere {name}?',
+  'sync.revokeMessage': 'Smette di sincronizzare e va abbinato di nuovo.',
+  'sync.disconnect': 'Scollega',
+  'sync.disconnectTitle': 'Scollegare dal server?',
+  'sync.disconnectMessage': 'Questo dispositivo tiene i suoi dati e smette di sincronizzare.'
 };
 
 export const TRANSLATIONS = {

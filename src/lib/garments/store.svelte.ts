@@ -127,8 +127,8 @@ export async function setFavorite(id: string, favorite: boolean): Promise<void> 
   await loadGarments();
 }
 
-// ponytail: a hard delete. Its outfit_garments rows go with it (ON DELETE CASCADE; the worker
-// turns foreign_keys on). Sync will need a tombstone here.
+// A hard delete (a trigger leaves the sync tombstone). Its outfit_garments rows go with it
+// (ON DELETE CASCADE; the worker turns foreign_keys on).
 export async function deleteGarment(id: string): Promise<void> {
   const old = await transaction(async (tx) => {
     const [row] = await tx.select<{ image_path: string | null }>(

@@ -99,8 +99,7 @@ function list(v: unknown, where: string): unknown[] {
   return v;
 }
 
-function garment(raw: unknown, i: number): ExportGarment {
-  const where = `garments[${i}]`;
+export function parseGarment(raw: unknown, where: string): ExportGarment {
   const o = obj(raw, where);
   let color: ExportGarment['color'] = null;
   if (o.color != null) {
@@ -150,8 +149,8 @@ function garment(raw: unknown, i: number): ExportGarment {
   };
 }
 
-function outfit(raw: unknown, i: number, known: Set<string>): ExportOutfit {
-  const where = `outfits[${i}]`;
+/** Links to garments not in `known` are dropped, not fatal. */
+export function parseOutfit(raw: unknown, where: string, known: Set<string>): ExportOutfit {
   const o = obj(raw, where);
   const ids = list(o.garmentIds ?? [], `${where}.garmentIds`);
   return {
@@ -161,9 +160,55 @@ function outfit(raw: unknown, i: number, known: Set<string>): ExportOutfit {
     occasion: str(o, 'occasion', where),
     notes: str(o, 'notes', where),
     photo: photo(o, where),
-    // Links to garments that are not in the file are dropped, not fatal.
     garmentIds: ids.filter((g): g is string => typeof g === 'string' && known.has(g)),
     favorite: o.favorite === true,
+    createdAt: req(o, 'createdAt', where),
+    updatedAt: req(o, 'updatedAt', where)
+  };
+}
+
+export function parseProfile(raw: unknown): ExportProfile {
+  const p = obj(raw, 'profile');
+  return {
+    name: str(p, 'name', 'profile'),
+    language: p.language === 'en' || p.language === 'it' ? p.language : null,
+    gender: str(p, 'gender', 'profile'),
+    skinTone: str(p, 'skinTone', 'profile'),
+    age: num(p, 'age', 'profile')
+  };
+}
+
+/** A past stylist suggestion set as it travels in sync (not part of backup zips). */
+export interface ExportSuggestion {
+  id: string;
+  question: string | null;
+  suggestions: {
+    title: string;
+    garmentIds: string[];
+    reasoning: string;
+    season: string | null;
+    occasion: string | null;
+  }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function parseSuggestion(raw: unknown, where: string): ExportSuggestion {
+  const o = obj(raw, where);
+  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+  return {
+    id: req(o, 'id', where),
+    question: str(o, 'question', where),
+    suggestions: list(o.suggestions ?? [], `${where}.suggestions`).map((s) => {
+      const so = s && typeof s === 'object' ? (s as Obj) : {};
+      return {
+        title: String(so.title ?? ''),
+        garmentIds: strings(so.garmentIds),
+        reasoning: String(so.reasoning ?? ''),
+        season: typeof so.season === 'string' ? so.season : null,
+        occasion: typeof so.occasion === 'string' ? so.occasion : null
+      };
+    }),
     createdAt: req(o, 'createdAt', where),
     updatedAt: req(o, 'updatedAt', where)
   };
@@ -178,20 +223,13 @@ export function parseExport(json: unknown): ExportData {
     throw new Error(
       `Export version ${o.version} is newer than this app understands (${SUPPORTED_VERSION}). Update Sabel.`
     );
-  const p = o.profile == null ? {} : obj(o.profile, 'profile');
-  const garments = list(o.garments, 'garments').map(garment);
+  const garments = list(o.garments, 'garments').map((g, i) => parseGarment(g, `garments[${i}]`));
   const known = new Set(garments.map((g) => g.id));
   return {
     version: o.version,
     exportedAt: req(o, 'exportedAt', 'sabel.json'),
-    profile: {
-      name: str(p, 'name', 'profile'),
-      language: p.language === 'en' || p.language === 'it' ? p.language : null,
-      gender: str(p, 'gender', 'profile'),
-      skinTone: str(p, 'skinTone', 'profile'),
-      age: num(p, 'age', 'profile')
-    },
+    profile: parseProfile(o.profile == null ? {} : o.profile),
     garments,
-    outfits: list(o.outfits, 'outfits').map((x, i) => outfit(x, i, known))
+    outfits: list(o.outfits, 'outfits').map((x, i) => parseOutfit(x, `outfits[${i}]`, known))
   };
 }

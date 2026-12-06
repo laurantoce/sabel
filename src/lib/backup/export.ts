@@ -2,83 +2,32 @@ import { Capacitor } from '@capacitor/core';
 import { select } from '#lib/db/index.ts';
 import { lang } from '#lib/i18n/index.svelte.ts';
 import { readPhoto } from '#lib/photos/index.ts';
+import { garmentToExport, outfitToExport, profileFromSettings } from './entities.ts';
 import type { ExportData, ExportGarment, ExportOutfit } from './parse.ts';
 
 type Row = Record<string, any>;
-
-function materials(text: unknown): ExportGarment['materials'] {
-  try {
-    const v = JSON.parse(String(text ?? '[]'));
-    return Array.isArray(v)
-      ? v.map((m) => ({ name: String(m.name), pct: typeof m.pct === 'number' ? m.pct : null }))
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 export async function exportBackup(): Promise<Blob> {
   const [garmentRows, outfitRows, links, settings] = await Promise.all([
     select<Row>('SELECT * FROM garments ORDER BY created_at, id'),
     select<Row>('SELECT * FROM outfits ORDER BY created_at, id'),
     select<Row>('SELECT outfit_id, garment_id FROM outfit_garments'),
-    select<Row>('SELECT key, value FROM settings')
+    select<{ key: string; value: unknown }>('SELECT key, value FROM settings')
   ]);
-  const setting = (k: string) => settings.find((s) => s.key === k)?.value ?? null;
-  const age = setting('age');
-
   // File name in OPFS is "<sha256>.webp", the same name the export uses.
   const photoNames = new Set<string>();
-  const photo = (n: unknown) => {
-    if (typeof n !== 'string' || !n) return null;
-    photoNames.add(n);
-    return n;
-  };
-
-  const garments: ExportGarment[] = garmentRows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    category: r.category,
-    subType: r.sub_type,
-    color: r.color_hex ? { hex: r.color_hex, name: r.color_name } : null,
-    materials: materials(r.material),
-    brand: r.brand,
-    purchase:
-      r.purchase_date != null || r.purchase_price != null
-        ? { date: r.purchase_date, price: r.purchase_price }
-        : null,
-    photo: photo(r.image_path),
-    sourceUrl: r.source_url,
-    notes: r.notes,
-    occasion: r.occasion,
-    place: r.place,
-    gone: r.gone_on != null || r.gone_how != null ? { on: r.gone_on, how: r.gone_how } : null,
-    favorite: !!r.favorite,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at
-  }));
-  const outfits: ExportOutfit[] = outfitRows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    season: r.season,
-    occasion: r.occasion,
-    notes: r.notes,
-    photo: photo(r.image_path),
-    garmentIds: links.filter((l) => l.outfit_id === r.id).map((l) => l.garment_id),
-    favorite: !!r.favorite,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at
-  }));
+  const garments: ExportGarment[] = garmentRows.map(garmentToExport);
+  const outfits: ExportOutfit[] = outfitRows.map((r) =>
+    outfitToExport(
+      r,
+      links.filter((l) => l.outfit_id === r.id).map((l) => l.garment_id)
+    )
+  );
+  for (const x of [...garments, ...outfits]) if (x.photo) photoNames.add(x.photo);
   const data: ExportData = {
     version: 1,
     exportedAt: new Date().toISOString(),
-    profile: {
-      name: setting('name'),
-      language: lang.current,
-      gender: setting('gender'),
-      skinTone: setting('skinTone'),
-      age: age == null ? null : Number(age)
-    },
+    profile: { ...profileFromSettings(settings), language: lang.current },
     garments,
     outfits
   };

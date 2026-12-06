@@ -25,8 +25,17 @@ export function createClient(send: Send) {
   const select = <T = Record<string, unknown>>(sql: string, bind?: unknown[]) =>
     run(sql, bind) as Promise<T[]>;
 
+  const listeners = new Set<() => void>();
+  const wrote = () => listeners.forEach((f) => f());
+  /** Calls `fn` after every `exec` and every committed transaction (sync schedules a run). */
+  const onWrite = (fn: () => void) => {
+    listeners.add(fn);
+    return () => void listeners.delete(fn);
+  };
+
   const exec = async (sql: string, bind?: unknown[]): Promise<void> => {
     await run(sql, bind);
+    wrote();
   };
 
   const tx: Tx = {
@@ -48,6 +57,7 @@ export function createClient(send: Send) {
       try {
         const result = await fn(tx);
         await send('COMMIT');
+        queueMicrotask(wrote);
         return result;
       } catch (e) {
         await send('ROLLBACK').catch(() => {});
@@ -59,5 +69,7 @@ export function createClient(send: Send) {
     }
   }
 
-  return { select, exec, transaction };
+  return { select, exec, transaction, onWrite };
 }
+
+export type DbClient = ReturnType<typeof createClient>;

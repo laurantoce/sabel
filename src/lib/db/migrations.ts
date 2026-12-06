@@ -5,6 +5,29 @@ export interface Db {
 
 const NOW = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
 
+// Sync bookkeeping (docs/sync.md). Triggers queue every change in sync_outbox unless
+// sync_flags.applying is set (sync applying pulled changes). A delete leaves a tombstone.
+const NOT_APPLYING = `(SELECT applying FROM sync_flags) = 0`;
+
+function entityTriggers(table: string, kind: string): string {
+  const queue = `INSERT OR IGNORE INTO sync_outbox (kind, id) SELECT '${kind}', %ID% WHERE ${NOT_APPLYING};`;
+  return `
+  CREATE TRIGGER ${table}_sync_insert AFTER INSERT ON ${table} BEGIN
+    DELETE FROM tombstones WHERE kind = '${kind}' AND id = NEW.id;
+    ${queue.replace('%ID%', 'NEW.id')}
+  END;
+  CREATE TRIGGER ${table}_sync_update AFTER UPDATE ON ${table} BEGIN
+    ${queue.replace('%ID%', 'NEW.id')}
+  END;
+  CREATE TRIGGER ${table}_sync_delete AFTER DELETE ON ${table} BEGIN
+    ${queue.replace('%ID%', 'OLD.id')}
+    INSERT OR REPLACE INTO tombstones (kind, id, updated_at)
+      SELECT '${kind}', OLD.id, MAX(OLD.updated_at, ${NOW}) WHERE ${NOT_APPLYING};
+  END;`;
+}
+
+const PROFILE_KEYS_SQL = `('name', 'gender', 'skinTone', 'age')`;
+
 /** Index + 1 is the schema version, stored in PRAGMA user_version. Only ever append. */
 export const MIGRATIONS: string[] = [
   `
@@ -68,6 +91,39 @@ export const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL DEFAULT (${NOW}),
     updated_at TEXT NOT NULL DEFAULT (${NOW})
   );
+  `,
+  // Sync: outbox, tombstones, the "applying" flag and the triggers that fill them.
+  `
+  CREATE TABLE sync_outbox (
+    kind TEXT NOT NULL,
+    id TEXT NOT NULL,
+    PRIMARY KEY (kind, id)
+  );
+  CREATE TABLE tombstones (
+    kind TEXT NOT NULL,
+    id TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (kind, id)
+  );
+  CREATE TABLE sync_flags (applying INTEGER NOT NULL DEFAULT 0);
+  INSERT INTO sync_flags (applying) VALUES (0);
+  ${entityTriggers('garments', 'garment')}
+  ${entityTriggers('outfits', 'outfit')}
+  ${entityTriggers('suggestions', 'suggestion')}
+  CREATE TRIGGER outfit_garments_sync_insert AFTER INSERT ON outfit_garments BEGIN
+    INSERT OR IGNORE INTO sync_outbox (kind, id) SELECT 'outfit', NEW.outfit_id WHERE ${NOT_APPLYING};
+  END;
+  CREATE TRIGGER outfit_garments_sync_delete AFTER DELETE ON outfit_garments BEGIN
+    INSERT OR IGNORE INTO sync_outbox (kind, id) SELECT 'outfit', OLD.outfit_id WHERE ${NOT_APPLYING};
+  END;
+  CREATE TRIGGER settings_sync_insert AFTER INSERT ON settings
+  WHEN NEW.key IN ${PROFILE_KEYS_SQL} BEGIN
+    INSERT OR IGNORE INTO sync_outbox (kind, id) SELECT 'profile', 'profile' WHERE ${NOT_APPLYING};
+  END;
+  CREATE TRIGGER settings_sync_update AFTER UPDATE ON settings
+  WHEN NEW.key IN ${PROFILE_KEYS_SQL} BEGIN
+    INSERT OR IGNORE INTO sync_outbox (kind, id) SELECT 'profile', 'profile' WHERE ${NOT_APPLYING};
+  END;
   `
 ];
 
