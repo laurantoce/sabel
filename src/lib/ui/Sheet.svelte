@@ -87,6 +87,9 @@
 
   /** Escape and Android back (see android-back.ts): let the parent decide. */
   function cancel(event: Event): void {
+    // Without recent user activation Chrome makes cancel non-cancelable and closes the dialog
+    // anyway; reopen() then asks the parent. Asking here too would ask twice.
+    if (!event.cancelable) return;
     event.preventDefault();
     requestDismiss();
   }
