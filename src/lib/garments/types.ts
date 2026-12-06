@@ -49,6 +49,22 @@ export interface Garment {
   createdAt: string;
 }
 
+/** What the garment form writes. `place` is left out to keep a piece where it is. */
+export interface GarmentInput {
+  name: string;
+  category: string;
+  subType: string | null;
+  colorHex: string | null;
+  colorName: string | null;
+  brand: string | null;
+  purchaseDate: string | null;
+  purchasePrice: number | null;
+  notes: string | null;
+  material: MaterialEntry[];
+  imagePath: string | null;
+  place?: GarmentPlace;
+}
+
 const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null);
 
 function materials(v: unknown): MaterialEntry[] {

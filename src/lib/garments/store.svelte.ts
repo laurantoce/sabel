@@ -1,5 +1,5 @@
 import { exec, select } from '#lib/db/index.ts';
-import { garmentFromRow, type Garment, type GoneHow } from './types.ts';
+import { garmentFromRow, type Garment, type GarmentInput, type GoneHow } from './types.ts';
 
 /** Every garment on the device. Writers reload it after saving. */
 export const garments = $state<{ list: Garment[]; loaded: boolean; error: string | null }>({
@@ -25,6 +25,67 @@ export async function loadGarment(id: string): Promise<Garment | undefined> {
 }
 
 const now = () => new Date().toISOString();
+
+const materialJson = (g: GarmentInput) => (g.material.length ? JSON.stringify(g.material) : null);
+
+/** Adds a piece and returns its id. */
+export async function createGarment(input: GarmentInput): Promise<string> {
+  const id = crypto.randomUUID();
+  const stamp = now();
+  await exec(
+    `INSERT INTO garments (id, name, category, sub_type, color_hex, color_name, brand,
+       purchase_date, purchase_price, image_path, notes, material, place, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      input.name || null,
+      input.category,
+      input.subType,
+      input.colorHex,
+      input.colorName,
+      input.brand,
+      input.purchaseDate,
+      input.purchasePrice,
+      input.imagePath,
+      input.notes,
+      materialJson(input),
+      input.place ?? 'wardrobe',
+      stamp,
+      stamp
+    ]
+  );
+  await loadGarments();
+  return id;
+}
+
+/** Saves what the form edits. Place (and so the gone fields) changes only when `place` is given. */
+export async function updateGarment(id: string, input: GarmentInput): Promise<void> {
+  const place = input.place;
+  await exec(
+    `UPDATE garments SET name = ?, category = ?, sub_type = ?, color_hex = ?, color_name = ?,
+       brand = ?, purchase_date = ?, purchase_price = ?, image_path = ?, notes = ?, material = ?,
+       ${place ? 'place = ?, gone_on = NULL, gone_how = NULL,' : ''}
+       updated_at = ?
+     WHERE id = ?`,
+    [
+      input.name || null,
+      input.category,
+      input.subType,
+      input.colorHex,
+      input.colorName,
+      input.brand,
+      input.purchaseDate,
+      input.purchasePrice,
+      input.imagePath,
+      input.notes,
+      materialJson(input),
+      ...(place ? [place] : []),
+      now(),
+      id
+    ]
+  );
+  await loadGarments();
+}
 
 /** The piece is no longer owned: it moves to the past, with when and how it left. */
 export async function leaveGarment(

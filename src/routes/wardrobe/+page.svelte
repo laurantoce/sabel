@@ -8,11 +8,16 @@
   import { formatDuration } from '#lib/garments/duration.ts';
   import { inCategory, inPlace, parsePlace, placeCounts } from '#lib/garments/filter.ts';
   import { garmentTypeKey } from '#lib/garments/garment-types.ts';
+  import GarmentBatch from '#lib/garments/GarmentBatch.svelte';
   import GarmentCard from '#lib/garments/GarmentCard.svelte';
+  import GarmentForm from '#lib/garments/GarmentForm.svelte';
   import { keptDays, pastSections, pastSummary } from '#lib/garments/past.ts';
-  import { garments, loadGarments } from '#lib/garments/store.svelte.ts';
-  import { GARMENT_CATEGORIES, type Garment } from '#lib/garments/types.ts';
+  import { createGarment, garments, loadGarments } from '#lib/garments/store.svelte.ts';
+  import { GARMENT_CATEGORIES, type Garment, type GarmentInput } from '#lib/garments/types.ts';
+  import { askConfirm } from '#lib/ui/confirm.svelte.ts';
   import Icon from '#lib/ui/Icon.svelte';
+  import Sheet from '#lib/ui/Sheet.svelte';
+  import { flash } from '#lib/ui/toast.svelte.ts';
 
   const categories = ['all', ...GARMENT_CATEGORIES];
 
@@ -71,7 +76,65 @@
     void loadGarments();
   });
 
-  // TODO(add): `?adding=1` (the + button) opens the new-garment sheet; the form is not built yet.
+  let adding = $state(false);
+  let addSheet = $state<Sheet>();
+  let form = $state<GarmentForm>();
+  let batchFiles = $state.raw<File[] | null>(null);
+  let batchAdded = 0;
+
+  // The + button sends `?adding=1`; the sheet opens and the flag is dropped, so + works again.
+  $effect(() => {
+    if (!params.get('adding')) return;
+    adding = true;
+    batchFiles = null;
+    setParams({ adding: null });
+  });
+
+  async function closeAdd() {
+    if (batchFiles || form?.isDirty()) {
+      const discard = await askConfirm({
+        title: t('garments.discardNewTitle'),
+        message: t('garments.discardNewMessage'),
+        confirmLabel: t('common.discard'),
+        danger: true
+      });
+      if (!discard) return;
+    }
+    adding = false;
+    batchFiles = null;
+  }
+
+  async function add(input: GarmentInput) {
+    try {
+      await createGarment(input);
+    } catch (e) {
+      flash(e instanceof Error ? e.message : String(e));
+      throw e;
+    }
+  }
+
+  async function addOne(input: GarmentInput) {
+    await add(input);
+    adding = false;
+    flash(t('garments.added'));
+  }
+
+  async function addFromBatch(input: GarmentInput) {
+    await add(input);
+    batchAdded++;
+  }
+
+  function startBatch(files: File[]) {
+    batchAdded = 0;
+    batchFiles = files;
+  }
+
+  function finishBatch() {
+    adding = false;
+    batchFiles = null;
+    if (batchAdded === 1) flash(t('garments.added'));
+    else if (batchAdded > 1) flash(`${batchAdded} ${t('batch.added')}`);
+  }
 </script>
 
 <svelte:head><title>{t('garments.title')} · Sabel</title></svelte:head>
@@ -227,3 +290,26 @@
     </section>
   {/each}
 {/if}
+
+<Sheet bind:this={addSheet} open={adding} title={t('garments.add')} onclosed={closeAdd}>
+  {#if adding}
+    {#if batchFiles}
+      <GarmentBatch
+        sheet={addSheet}
+        files={batchFiles}
+        place={place === 'gone' ? 'wardrobe' : place}
+        onsave={addFromBatch}
+        onfinished={finishBatch}
+      />
+    {:else}
+      <GarmentForm
+        bind:this={form}
+        sheet={addSheet}
+        multiple
+        defaultPlace={place}
+        onsave={addOne}
+        onbatch={startBatch}
+      />
+    {/if}
+  {/if}
+</Sheet>

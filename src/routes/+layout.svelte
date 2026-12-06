@@ -8,6 +8,7 @@
   import type { TranslationKey } from '#lib/i18n/translations.ts';
   import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
   import Icon, { type IconName } from '#lib/ui/Icon.svelte';
+  import Toast from '#lib/ui/Toast.svelte';
 
   let { children } = $props();
 
@@ -96,3 +97,4 @@
 </div>
 
 <ConfirmDialog />
+<Toast />

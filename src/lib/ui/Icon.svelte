@@ -10,7 +10,10 @@
     | 'pencil'
     | 'trash'
     | 'bag'
-    | 'check';
+    | 'check'
+    | 'arrow-right'
+    | 'camera'
+    | 'image';
 </script>
 
 <script lang="ts">
@@ -73,5 +76,14 @@
     <path d="M4 21c0-4 3.58-7 8-7s8 3 8 7" />
   {:else if name === 'check'}
     <path d="M20 6 9 17l-5-5" />
+  {:else if name === 'arrow-right'}
+    <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+  {:else if name === 'camera'}
+    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" />
+    <circle cx="12" cy="13" r="3" />
+  {:else if name === 'image'}
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <circle cx="9" cy="9" r="2" />
+    <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
   {/if}
 </svg>

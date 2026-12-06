@@ -6,6 +6,7 @@
   import { bagBrandKey, bagMaker, isBag } from '#lib/garments/bags.ts';
   import { colorTranslationKey } from '#lib/garments/colors.ts';
   import { materialLabel, subtitle, tagTitle, typeLabel } from '#lib/garments/detail.ts';
+  import GarmentForm from '#lib/garments/GarmentForm.svelte';
   import { garmentLabel } from '#lib/garments/label.ts';
   import {
     bringBack,
@@ -13,13 +14,15 @@
     leaveGarment,
     loadGarment,
     outfitCount,
-    setFavorite
+    setFavorite,
+    updateGarment
   } from '#lib/garments/store.svelte.ts';
-  import { GONE_HOW, type Garment, type GoneHow } from '#lib/garments/types.ts';
+  import { GONE_HOW, type Garment, type GarmentInput, type GoneHow } from '#lib/garments/types.ts';
   import { photoUrl } from '#lib/photos/index.ts';
   import { askConfirm } from '#lib/ui/confirm.svelte.ts';
   import Icon from '#lib/ui/Icon.svelte';
   import Sheet from '#lib/ui/Sheet.svelte';
+  import { flash } from '#lib/ui/toast.svelte.ts';
   import TopBar from '#lib/ui/TopBar.svelte';
 
   let garment = $state<Garment>();
@@ -27,6 +30,10 @@
   let error = $state<string | null>(null);
   let url = $state<string>();
   let inOutfits = $state<number | null>(null);
+
+  let editing = $state(false);
+  let editSheet = $state<Sheet>();
+  let form = $state<GarmentForm>();
 
   let goneOpen = $state(false);
   let goneHow = $state<GoneHow | null>(null);
@@ -92,6 +99,30 @@
     if (viewerOpen && !viewer.open) viewer.showModal();
     else if (!viewerOpen && viewer.open) viewer.close();
   });
+
+  async function closeEdit() {
+    if (form?.isDirty()) {
+      const discard = await askConfirm({
+        title: t('garments.discardNewTitle'),
+        message: t('garments.discardEditMessage'),
+        confirmLabel: t('common.discard'),
+        danger: true
+      });
+      if (!discard) return;
+    }
+    editing = false;
+  }
+
+  async function saveEdit(g: Garment, input: GarmentInput) {
+    try {
+      await updateGarment(g.id, input);
+      garment = await loadGarment(g.id);
+      editing = false;
+    } catch (e) {
+      flash(e instanceof Error ? e.message : String(e));
+      throw e;
+    }
+  }
 
   function openGone() {
     goneHow = null;
@@ -183,11 +214,11 @@
     >
       <Icon name="star" size={20} filled={g.favorite} />
     </button>
-    <!-- TODO(form): opens the edit sheet with the garment form, which is the next task. -->
     <button
       type="button"
       class="flex h-11 w-11 cursor-pointer items-center justify-center text-ink"
       aria-label={t('common.edit')}
+      onclick={() => (editing = true)}
     >
       <Icon name="pencil" size={19} />
     </button>
@@ -399,5 +430,16 @@
         {t('past.confirm')}
       </button>
     </div>
+  </Sheet>
+
+  <Sheet bind:this={editSheet} open={editing} title={t('garments.editTitle')} onclosed={closeEdit}>
+    {#if editing}
+      <GarmentForm
+        bind:this={form}
+        sheet={editSheet}
+        initial={g}
+        onsave={(input) => saveEdit(g, input)}
+      />
+    {/if}
   </Sheet>
 {/if}
