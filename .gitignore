@@ -39,3 +39,4 @@ android/app/src/main/res/xml/config.xml
 *.apk
 *.aab
 playwright-report
+sabel-*.zip
