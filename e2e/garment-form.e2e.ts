@@ -174,6 +174,8 @@ test('closing with changes asks first, and the sheet stays while it asks', async
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(form).toBeVisible();
   await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Draft');
+  // The confirm closes on the next render; an Escape before that would go to it, not the sheet.
+  await expect(confirm).toBeHidden();
 
   await page.keyboard.press('Escape');
   await expect(confirm).toBeVisible();
