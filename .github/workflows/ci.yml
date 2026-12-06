@@ -18,7 +18,14 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Start a real sync server for the two-device test
+        run: |
+          cd server && npm ci && npm run build
+          SABEL_DATA=$(mktemp -d) SABEL_PAIR_CODE=TESTCODE PORT=8799 nohup node dist/src/main.js > /tmp/sync.log 2>&1 &
+          sleep 2 && wget -qO- http://localhost:8799/v1/health
       - run: npx playwright test
+        env:
+          SYNC_SERVER_URL: http://localhost:8799
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
