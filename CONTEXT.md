@@ -68,3 +68,9 @@ npm run dev
 
 Checks: `npm run check`, `npm test`, `npm run build`, `npx playwright test`.
 Android: `npm run cap:sync`, then open `android/` in Android Studio.
+
+### Sync server
+
+Optional, in `server/` (own `package.json`, Hono + `node:sqlite`, protocol in
+[docs/sync.md](docs/sync.md)): `cd server && npm install && npm run check && npm test`, or
+`docker compose up -d --build` there. See [server/README.md](server/README.md).

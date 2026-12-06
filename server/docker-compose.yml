@@ -1,0 +1,14 @@
+services:
+  sabel-sync:
+    build: .
+    # image: ghcr.io/you/sabel-sync   (if you push the image somewhere)
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - sabel-data:/data
+    # environment:
+    #   SABEL_PAIR_CODE: "choose-a-code"   # optional, replaces the random first code
+
+volumes:
+  sabel-data:
