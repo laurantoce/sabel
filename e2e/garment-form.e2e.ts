@@ -219,6 +219,7 @@ test('several photos are reviewed one by one: skip, or save and next', async ({ 
   await page.goto('/wardrobe?adding=1');
   const sheet = page.getByRole('dialog', { name: 'Add garment' });
   await chooseFiles(page, sheet, [upload('a.png'), upload('b.png'), upload('c.png')]);
+  await sheet.getByRole('button', { name: 'Start' }).click();
 
   await expect(sheet.getByText('1 of 3')).toBeVisible();
   await expect(sheet.getByRole('img', { name: 'Photo' })).toBeVisible();
@@ -247,6 +248,7 @@ test('closing a batch asks first, and the toast shows above an open sheet', asyn
   await page.goto('/wardrobe?adding=1');
   const sheet = page.getByRole('dialog', { name: 'Add garment' });
   await chooseFiles(page, sheet, [upload('a.png'), upload('b.png')]);
+  await sheet.getByRole('button', { name: 'Start' }).click();
   await expect(sheet.getByText('1 of 2')).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Discard unsaved changes?');
@@ -257,6 +259,7 @@ test('closing a batch asks first, and the toast shows above an open sheet', asyn
   // Saving the last one of a batch of one flash closes the sheet; the toast is a popover.
   await page.goto('/wardrobe?adding=1');
   await chooseFiles(page, sheet, [upload('a.png'), upload('b.png')]);
+  await sheet.getByRole('button', { name: 'Start' }).click();
   await sheet.getByRole('button', { name: 'Skip' }).click();
   await sheet.getByRole('button', { name: 'Save and next' }).click();
   const toast = page.getByText('Garment added');

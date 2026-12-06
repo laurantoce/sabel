@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import { t } from '#lib/i18n/index.svelte.ts';
   import type { TranslationKey } from '#lib/i18n/translations.ts';
+  import type { CutoutMode } from '#lib/cutout/index.ts';
   import PhotoField from '#lib/photos/PhotoField.svelte';
   import FieldRow, { type ViewHost } from '#lib/ui/FieldRow.svelte';
   import Icon from '#lib/ui/Icon.svelte';
@@ -29,6 +30,7 @@
     multiple = false,
     queued = false,
     photo = null,
+    cutout = null,
     onsave,
     onskip,
     onbatch
@@ -44,6 +46,8 @@
     queued?: boolean;
     /** A photo picked elsewhere (the batch queue), shown as if it was picked here. */
     photo?: File | null;
+    /** Remove the background of that photo as soon as it is shown (the batch queue's choice). */
+    cutout?: CutoutMode | null;
     /** Rejects when the save failed (after telling the user): the form stays open. */
     onsave: (input: GarmentInput) => Promise<void>;
     onskip?: () => void;
@@ -128,7 +132,13 @@
 
 <form class="flex flex-col gap-4" onsubmit={submit}>
   <div>
-    <PhotoField bind:this={photoField} saved={initial?.imagePath} {multiple} {onbatch} />
+    <PhotoField
+      bind:this={photoField}
+      saved={initial?.imagePath}
+      {multiple}
+      {onbatch}
+      autoCutout={cutout}
+    />
     {#if photoError}
       <p class="mt-2 text-xs text-danger" role="alert">{t(photoError)}</p>
     {/if}

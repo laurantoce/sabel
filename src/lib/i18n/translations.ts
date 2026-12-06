@@ -399,7 +399,15 @@ export const EN_TRANSLATIONS = {
   'outfits.emptyBodyLocal': 'Tap + and combine pieces from your wardrobe.',
   // profile
   'profile.name': 'Name',
-  'profile.backup': 'Backup'
+  'profile.backup': 'Backup',
+  // cutout
+  'cutout.remove': 'Remove background',
+  'cutout.undo': 'Back to original',
+  'cutout.keep': 'Keep background',
+  'cutout.downloading': 'Downloading the cut-out model, only the first time… {percent}%',
+  'cutout.offline':
+    "Couldn't download the cut-out model. Check your connection and try again. Your photo is unchanged.",
+  'cutout.memory': 'Not enough memory to cut out this photo. Your photo is unchanged.'
 } as const;
 
 export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
@@ -804,7 +812,15 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'outfits.emptyBodyLocal': 'Tocca + e abbina i capi del tuo armadio.',
   // profile
   'profile.name': 'Nome',
-  'profile.backup': 'Backup'
+  'profile.backup': 'Backup',
+  // cutout
+  'cutout.remove': 'Rimuovi sfondo',
+  'cutout.undo': "Torna all'originale",
+  'cutout.keep': 'Tieni lo sfondo',
+  'cutout.downloading': 'Scarico il modello per il ritaglio, solo la prima volta… {percent}%',
+  'cutout.offline':
+    'Non riesco a scaricare il modello per il ritaglio. Controlla la connessione e riprova. La foto non è cambiata.',
+  'cutout.memory': 'Memoria insufficiente per ritagliare questa foto. La foto non è cambiata.'
 };
 
 export const TRANSLATIONS = {

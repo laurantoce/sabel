@@ -1,13 +1,17 @@
 <script lang="ts">
   import { onDestroy, type Snippet } from 'svelte';
   import { t } from '#lib/i18n/index.svelte.ts';
+  import type { TranslationKey } from '#lib/i18n/translations.ts';
+  import CutoutChoice from '#lib/cutout/CutoutChoice.svelte';
+  import { CutoutFailure, removeBackground, type CutoutMode } from '#lib/cutout/index.ts';
   import Icon from '#lib/ui/Icon.svelte';
-  import { photoUrl, savePhoto } from './index.ts';
+  import { photoUrl, readPhoto, savePhoto } from './index.ts';
 
   let {
     saved = null,
     multiple = false,
     onbatch,
+    autoCutout = null,
     children
   }: {
     /** The already saved photo (file name), when editing. */
@@ -15,6 +19,8 @@
     /** Let the library picker take several files; picking more than one calls `onbatch`. */
     multiple?: boolean;
     onbatch?: (files: File[]) => void;
+    /** Remove the background of every photo shown through `load` (the batch queue's choice). */
+    autoCutout?: CutoutMode | null;
     /** Room for actions on the picked photo (background removal, AI) once they exist. */
     children?: Snippet<[File | null]>;
   } = $props();
@@ -24,6 +30,15 @@
   let savedUrl = $state<string>();
   let camera = $state<HTMLInputElement>();
   let library = $state<HTMLInputElement>();
+
+  // Background removal runs on the device, only when tapped (or chosen for a batch).
+  let mode = $state<CutoutMode | null>('subject');
+  let cutting = $state(false);
+  let progress = $state<number>();
+  let cutError = $state<TranslationKey | null>(null);
+  /** What the preview showed before the cut-out: a picked photo, or `null` for the saved one. */
+  let before = $state.raw<{ photo: typeof picked } | null>(null);
+  let run = 0;
 
   $effect(() => {
     const name = saved;
@@ -50,9 +65,69 @@
 
   /** Shows a photo prepared elsewhere (the batch queue). Nothing is stored until `commit`. */
   export function load(file: File): void {
-    if (picked) URL.revokeObjectURL(picked.url);
+    reset();
     picked = { file, url: URL.createObjectURL(file) };
     removed = false;
+    if (autoCutout) {
+      mode = autoCutout;
+      void cut();
+    }
+  }
+
+  /** Forgets the photo on show and any cut-out made of it. */
+  function reset() {
+    run++;
+    cutting = false;
+    cutError = null;
+    if (before?.photo) URL.revokeObjectURL(before.photo.url);
+    before = null;
+    if (picked) URL.revokeObjectURL(picked.url);
+    picked = null;
+  }
+
+  async function cut() {
+    if (!mode || cutting) return;
+    const mine = ++run;
+    cutting = true;
+    progress = undefined;
+    cutError = null;
+    try {
+      const source = (before ? before.photo : picked)?.file ?? (await savedFile());
+      if (!source) throw new CutoutFailure('failed');
+      const result = await removeBackground(source, mode, (p) => (progress = p));
+      if (mine !== run) return;
+      const original = before ?? { photo: picked };
+      if (picked && before) URL.revokeObjectURL(picked.url);
+      before = original;
+      picked = { file: result, url: URL.createObjectURL(result) };
+    } catch (e) {
+      if (mine !== run) return;
+      const code = e instanceof CutoutFailure ? e.code : 'failed';
+      cutError =
+        code === 'download'
+          ? 'cutout.offline'
+          : code === 'memory'
+            ? 'cutout.memory'
+            : code === 'notFound'
+              ? 'photo.partFailed'
+              : 'photo.cutoutFailed';
+    } finally {
+      if (mine === run) cutting = false;
+    }
+  }
+
+  async function savedFile(): Promise<Blob | undefined> {
+    return saved ? readPhoto(saved) : undefined;
+  }
+
+  function undo() {
+    if (!before) return;
+    run++;
+    cutting = false;
+    cutError = null;
+    if (picked) URL.revokeObjectURL(picked.url);
+    picked = before.photo;
+    before = null;
   }
 
   /** Stores a picked photo: its name, `null` when it was removed, `undefined` when unchanged. */
@@ -73,12 +148,14 @@
 
   // Removing brings the pickers back, so this is also how the photo is changed.
   function remove() {
-    if (picked) URL.revokeObjectURL(picked.url);
-    picked = null;
+    reset();
     removed = true;
   }
 
-  onDestroy(() => picked && URL.revokeObjectURL(picked.url));
+  onDestroy(() => {
+    if (picked) URL.revokeObjectURL(picked.url);
+    if (before?.photo) URL.revokeObjectURL(before.photo.url);
+  });
 </script>
 
 <input
@@ -110,6 +187,38 @@
     >
       <Icon name="x" size={18} />
     </button>
+  </div>
+  <div class="mt-3 flex flex-col gap-1">
+    <CutoutChoice bind:value={mode} />
+    {#if cutting}
+      <p class="meta" role="status">
+        {progress !== undefined && progress < 1
+          ? t('cutout.downloading').replace('{percent}', String(Math.round(progress * 100)))
+          : t('photo.removingBackground')}
+      </p>
+    {:else}
+      <div class="flex gap-2">
+        <button
+          type="button"
+          class="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-md border border-edge px-4 font-medium"
+          onclick={cut}
+        >
+          {t('cutout.remove')}
+        </button>
+        {#if before}
+          <button
+            type="button"
+            class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md border border-edge px-4 font-medium"
+            onclick={undo}
+          >
+            {t('cutout.undo')}
+          </button>
+        {/if}
+      </div>
+    {/if}
+    {#if cutError}
+      <p class="text-xs text-danger" role="alert">{t(cutError)}</p>
+    {/if}
   </div>
   {@render children?.(picked?.file ?? null)}
 {:else}

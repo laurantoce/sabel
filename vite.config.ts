@@ -1,3 +1,4 @@
+import { defaultClientConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
@@ -17,6 +18,9 @@ export default defineConfig({
   ],
   // sqlite-wasm locates its .wasm via import.meta.url; pre-bundling would break that.
   optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
+  // onnxruntime-web (cut-out) must not copy its 14 MB .wasm into the build: it is downloaded on
+  // first use instead (src/lib/cutout/config.ts).
+  resolve: { conditions: [...defaultClientConditions, 'onnxruntime-web-use-extern-wasm'] },
   worker: { format: 'es' },
   test: {
     expect: { requireAssertions: true },
