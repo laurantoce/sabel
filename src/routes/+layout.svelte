@@ -4,6 +4,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { handleAndroidBack } from '#lib/android-back.ts';
+  import '#lib/profile/appearance.svelte.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
   import type { TranslationKey } from '#lib/i18n/translations.ts';
   import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';

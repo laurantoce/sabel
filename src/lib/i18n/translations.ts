@@ -397,11 +397,14 @@ export const EN_TRANSLATIONS = {
   'backup.failed': 'Backup failed: {message}',
   // outfits
   'outfits.emptyBodyLocal': 'Tap + and combine pieces from your wardrobe.',
+  // profile
+  'profile.name': 'Name',
+  'profile.backup': 'Backup'
 } as const;
 
 export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'app.name': 'Sabel',
-  'app.loading.title': "Accesso in corso",
+  'app.loading.title': 'Accesso in corso',
   'nav.garments': 'Guardaroba',
   'nav.outfits': 'Outfit',
   'nav.add': 'Aggiungi',
@@ -529,7 +532,8 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'bags.filterBrands': 'Filtra le borse per marchio',
   'bags.passport': 'Il passaporto',
   'bags.stamps': 'Timbri',
-  'bags.passportEmpty': 'Il primo timbro compare quando aggiungi il marchio a una borsa che possiedi.',
+  'bags.passportEmpty':
+    'Il primo timbro compare quando aggiungi il marchio a una borsa che possiedi.',
   'bags.since': 'Dal',
   'bags.inOutfits': 'In outfit',
   'outfits.title': 'Outfit',
@@ -537,7 +541,8 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'outfits.pastSuggestions': 'suggerimenti passati',
   'outfits.new': 'Nuovo outfit',
   'outfits.emptyTitle': 'Nessun outfit',
-  'outfits.emptyBody': "Tocca +, carica la foto di un look e lascia che l'AI lo abbini ai tuoi capi.",
+  'outfits.emptyBody':
+    "Tocca +, carica la foto di un look e lascia che l'AI lo abbini ai tuoi capi.",
   'outfits.created': 'Outfit creato',
   'outfits.deleteTitle': "Eliminare l'outfit?",
   'outfits.deleteMessage': 'verra rimosso definitivamente.',
@@ -735,7 +740,8 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'garmentForm.aiPrefilledBefore': "L'AI ha pre-compilato",
   'garmentForm.aiPrefilledAfter': 'campi · rivedi prima di salvare',
   'garmentForm.namePlaceholder': 'facoltativo',
-  'garmentForm.notBoughtHint': 'Non ancora acquistato — abbinalo in un outfit per aiutarti a decidere.',
+  'garmentForm.notBoughtHint':
+    'Non ancora acquistato — abbinalo in un outfit per aiutarti a decidere.',
   'garmentForm.garment': 'Capo',
   'garmentForm.pickGarment': 'Che capo è?',
   'garmentForm.choose': 'Scegli',
@@ -752,7 +758,7 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'outfits.garmentsInOutfit': 'Capi in questo outfit',
   'outfits.noGarmentsLinked': 'Nessun capo collegato — tocca Modifica per aggiungerne.',
   'outfits.discardNewTitle': 'Scartare le modifiche?',
-  'outfits.discardNewMessage': "Il nuovo outfit andrà perso.",
+  'outfits.discardNewMessage': 'Il nuovo outfit andrà perso.',
   'outfits.discardEditMessage': 'Le modifiche a questo outfit andranno perse.',
   'outfits.unownedHint': 'Include capi che non possiedi',
   'outfitForm.aiMatchedBefore': "L'AI ha abbinato",
@@ -796,10 +802,12 @@ export const IT_TRANSLATIONS: Record<TranslationKey, string> = {
   'backup.failed': 'Backup non riuscito: {message}',
   // outfits
   'outfits.emptyBodyLocal': 'Tocca + e abbina i capi del tuo armadio.',
+  // profile
+  'profile.name': 'Nome',
+  'profile.backup': 'Backup'
 };
 
 export const TRANSLATIONS = {
   en: EN_TRANSLATIONS,
-  it: IT_TRANSLATIONS,
+  it: IT_TRANSLATIONS
 } as const;
-

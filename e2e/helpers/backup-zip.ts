@@ -91,13 +91,25 @@ export const outfit = (id: string, name: string, garmentIds: string[], extra = {
   ...extra
 });
 
-/** A backup zip holding these garments (and outfits), in the format of docs/export-format.md. */
+export interface BackupExtra {
+  outfits?: unknown[];
+  profile?: Partial<Record<keyof typeof sabel.profile, unknown>>;
+}
+
+/** A backup zip holding these garments (and optionally outfits and profile fields), in the
+ *  format of docs/export-format.md. */
 export function backupZip(
   garments: unknown[],
   photos: Record<string, Uint8Array> = {},
-  outfits: unknown[] = []
+  extra: BackupExtra | unknown[] = {}
 ): Buffer {
-  const data = { ...sabel, garments, outfits };
+  if (Array.isArray(extra)) extra = { outfits: extra };
+  const data = {
+    ...sabel,
+    garments,
+    outfits: extra.outfits ?? [],
+    profile: { ...sabel.profile, ...extra.profile }
+  };
   const files: Record<string, Uint8Array> = { 'sabel.json': strToU8(JSON.stringify(data)) };
   for (const [name, bytes] of Object.entries(photos)) files[`photos/${name}`] = bytes;
   return Buffer.from(zipSync(files));
@@ -108,13 +120,13 @@ export async function importGarments(
   page: Page,
   garments: unknown[],
   photos: Record<string, Uint8Array> = {},
-  outfits: unknown[] = []
+  extra: BackupExtra | unknown[] = {}
 ) {
-  await page.goto('/profile');
+  await page.goto('/profile/settings');
   await page.getByTestId('import-file').setInputFiles({
     name: 'in.zip',
     mimeType: 'application/zip',
-    buffer: backupZip(garments, photos, outfits)
+    buffer: backupZip(garments, photos, extra)
   });
   await expect(page.getByRole('status')).toContainText('Imported');
 }

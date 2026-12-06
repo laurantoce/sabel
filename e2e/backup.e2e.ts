@@ -6,7 +6,7 @@ import { zip } from './helpers/backup-zip.ts';
 test.use({ viewport: { width: 390, height: 844 } });
 
 test('import, export and re-import without duplicates', async ({ page }) => {
-  await page.goto('/profile');
+  await page.goto('/profile/settings');
   const input = page.getByTestId('import-file');
   const status = page.getByRole('status');
   const file = { name: 'in.zip', mimeType: 'application/zip', buffer: zip };
