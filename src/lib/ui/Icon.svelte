@@ -1,9 +1,23 @@
 <script module lang="ts">
-  export type IconName = 'shirt' | 'layers' | 'user' | 'plus' | 'x' | 'star';
+  export type IconName =
+    | 'shirt'
+    | 'layers'
+    | 'user'
+    | 'plus'
+    | 'x'
+    | 'star'
+    | 'chevron-left'
+    | 'pencil'
+    | 'trash'
+    | 'bag';
 </script>
 
 <script lang="ts">
-  let { name, size = 20 }: { name: IconName; size?: number } = $props();
+  let {
+    name,
+    size = 20,
+    filled = true
+  }: { name: IconName; size?: number; filled?: boolean } = $props();
 </script>
 
 <svg
@@ -34,9 +48,25 @@
     <path d="M18 6 6 18" /><path d="m6 6 12 12" />
   {:else if name === 'star'}
     <path
-      fill="currentColor"
+      fill={filled ? 'currentColor' : 'none'}
       d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"
     />
+  {:else if name === 'chevron-left'}
+    <path d="m15 18-6-6 6-6" />
+  {:else if name === 'pencil'}
+    <path
+      d="M21.17 6.81a2.83 2.83 0 0 0-4-4L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"
+    />
+    <path d="m15 5 4 4" />
+  {:else if name === 'trash'}
+    <path d="M3 6h18" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <path d="M10 11v6" /><path d="M14 11v6" />
+  {:else if name === 'bag'}
+    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+    <path d="M3 6h18" />
+    <path d="M16 10a4 4 0 0 1-8 0" />
   {:else if name === 'user'}
     <circle cx="12" cy="8" r="4" />
     <path d="M4 21c0-4 3.58-7 8-7s8 3 8 7" />

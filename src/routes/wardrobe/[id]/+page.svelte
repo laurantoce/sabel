@@ -1,25 +1,403 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { t } from '#lib/i18n/index.svelte.ts';
+  import { lang, t } from '#lib/i18n/index.svelte.ts';
+  import type { TranslationKey } from '#lib/i18n/translations.ts';
+  import { bagBrandKey, bagMaker, isBag } from '#lib/garments/bags.ts';
+  import { colorTranslationKey } from '#lib/garments/colors.ts';
+  import { materialLabel, subtitle, tagTitle, typeLabel } from '#lib/garments/detail.ts';
   import { garmentLabel } from '#lib/garments/label.ts';
-  import { loadGarment } from '#lib/garments/store.svelte.ts';
-  import type { Garment } from '#lib/garments/types.ts';
+  import {
+    bringBack,
+    deleteGarment,
+    leaveGarment,
+    loadGarment,
+    outfitCount,
+    setFavorite
+  } from '#lib/garments/store.svelte.ts';
+  import { GONE_HOW, type Garment, type GoneHow } from '#lib/garments/types.ts';
+  import { photoUrl } from '#lib/photos/index.ts';
+  import { askConfirm } from '#lib/ui/confirm.svelte.ts';
+  import Icon from '#lib/ui/Icon.svelte';
+  import Sheet from '#lib/ui/Sheet.svelte';
+  import TopBar from '#lib/ui/TopBar.svelte';
 
-  // Placeholder: the detail screen is the next task.
   let garment = $state<Garment>();
+  let loading = $state(true);
+  let error = $state<string | null>(null);
+  let url = $state<string>();
+  let inOutfits = $state<number | null>(null);
+
+  let goneOpen = $state(false);
+  let goneHow = $state<GoneHow | null>(null);
+  let goneOn = $state('');
+
+  let viewer = $state<HTMLDialogElement>();
+  let viewerOpen = $state(false);
+  let zoom = $state(1);
+  let panX = $state(0);
+  let panY = $state(0);
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+  let panStartX = 0;
+  let panStartY = 0;
+
+  const bag = $derived(garment && isBag(garment) ? garment : null);
+  const maker = $derived(bag ? bagMaker(bagBrandKey(bag.brand), lang.current) : undefined);
+  const bagColor = $derived(
+    bag?.colorHex && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(bag.colorHex) ? bag.colorHex : null
+  );
+
+  async function load(id: string) {
+    loading = true;
+    error = null;
+    try {
+      garment = await loadGarment(id);
+      inOutfits = garment && isBag(garment) ? await outfitCount(id) : null;
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    } finally {
+      loading = false;
+    }
+  }
+
+  /** Runs a write, then shows the piece as saved. */
+  async function write(action: () => Promise<void>) {
+    if (!garment) return;
+    try {
+      await action();
+      garment = await loadGarment(garment.id);
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
 
   $effect(() => {
-    const id = page.params.id!;
-    void loadGarment(id).then((g) => (garment = g));
+    void load(page.params.id!);
   });
+
+  $effect(() => {
+    const name = garment?.imagePath;
+    url = undefined;
+    if (!name) return;
+    let current = true;
+    void photoUrl(name).then((u) => {
+      if (current) url = u;
+    });
+    return () => (current = false);
+  });
+
+  $effect(() => {
+    if (!viewer) return;
+    if (viewerOpen && !viewer.open) viewer.showModal();
+    else if (!viewerOpen && viewer.open) viewer.close();
+  });
+
+  function openGone() {
+    goneHow = null;
+    goneOn = new Date().toISOString().slice(0, 10);
+    goneOpen = true;
+  }
+
+  async function markGone(g: Garment) {
+    await write(() => leaveGarment(g.id, goneOn || null, goneHow));
+    goneOpen = false;
+  }
+
+  async function remove(g: Garment) {
+    const confirmed = await askConfirm({
+      title: t('garments.deleteTitle'),
+      message: `"${garmentLabel(g, t)}" ${t('garments.deleteMessage')}`,
+      confirmLabel: t('common.delete'),
+      danger: true
+    });
+    if (!confirmed) return;
+    try {
+      await deleteGarment(g.id);
+      void goto('/wardrobe', { replaceState: true });
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  function openViewer() {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    viewerOpen = true;
+  }
+
+  function toggleZoom() {
+    zoom = zoom === 1 ? 2 : 1;
+    if (zoom === 1) panX = panY = 0;
+  }
+
+  const distance = (e: TouchEvent) =>
+    Math.hypot(
+      e.touches[1].clientX - e.touches[0].clientX,
+      e.touches[1].clientY - e.touches[0].clientY
+    );
+
+  function pinchStart(e: TouchEvent) {
+    if (e.touches.length === 2) {
+      pinchStartDist = distance(e);
+      pinchStartZoom = zoom;
+    } else if (e.touches.length === 1) {
+      panStartX = e.touches[0].clientX - panX;
+      panStartY = e.touches[0].clientY - panY;
+    }
+  }
+
+  function pinchMove(e: TouchEvent) {
+    if (e.touches.length === 2 && pinchStartDist > 0) {
+      zoom = Math.min(Math.max(pinchStartZoom * (distance(e) / pinchStartDist), 1), 3);
+    } else if (e.touches.length === 1 && zoom > 1) {
+      panX = e.touches[0].clientX - panStartX;
+      panY = e.touches[0].clientY - panStartY;
+    }
+  }
+
+  const price = (v: number) =>
+    new Intl.NumberFormat(lang.current, { style: 'currency', currency: 'EUR' }).format(v);
+  const day = (v: string) =>
+    new Intl.DateTimeFormat(lang.current, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      new Date(v)
+    );
 </script>
 
 <svelte:head>
   <title>{garment ? garmentLabel(garment, t) : t('garments.title')} · Sabel</title>
 </svelte:head>
 
-{#if garment}
-  <h1>{garmentLabel(garment, t)}</h1>
-{:else}
+<TopBar fallback="/wardrobe">
+  {#if garment}
+    {@const g = garment}
+    <button
+      type="button"
+      class="flex h-11 w-11 cursor-pointer items-center justify-center {g.favorite
+        ? 'text-accent'
+        : 'text-ink'}"
+      aria-label={g.favorite ? t('garments.unfavoriteAria') : t('garments.favoriteAria')}
+      aria-pressed={g.favorite}
+      onclick={() => write(() => setFavorite(g.id, !g.favorite))}
+    >
+      <Icon name="star" size={20} filled={g.favorite} />
+    </button>
+    <!-- TODO(form): opens the edit sheet with the garment form, which is the next task. -->
+    <button
+      type="button"
+      class="flex h-11 w-11 cursor-pointer items-center justify-center text-ink"
+      aria-label={t('common.edit')}
+    >
+      <Icon name="pencil" size={19} />
+    </button>
+    <button
+      type="button"
+      class="flex h-11 w-11 cursor-pointer items-center justify-center text-danger"
+      aria-label={t('garments.deleteAria')}
+      onclick={() => remove(g)}
+    >
+      <Icon name="trash" size={19} />
+    </button>
+  {/if}
+</TopBar>
+
+{#if loading}
   <p class="py-16 text-center text-sm text-muted">{t('common.loading')}</p>
+{:else if error}
+  <p class="py-16 text-center text-sm text-danger">{error}</p>
+{:else if garment}
+  {@const g = garment}
+  {#if url}
+    <button
+      type="button"
+      class="flex max-h-80 w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-tile {bag
+        ? ''
+        : 'mb-6'}"
+      title={t('common.openPhoto')}
+      aria-label={t('common.openPhoto')}
+      onclick={openViewer}
+    >
+      <img
+        src={url}
+        alt={garmentLabel(g, t)}
+        class="max-h-80 w-full object-contain p-2 drop-shadow-[0_1px_4px_rgb(0_0_0/0.16)]"
+      />
+    </button>
+  {:else if bag}
+    <div class="flex h-28 items-center justify-center text-muted">
+      <Icon name="bag" size={64} />
+    </div>
+  {/if}
+
+  <dialog
+    bind:this={viewer}
+    class="m-0 h-full max-h-none w-full max-w-none bg-transparent backdrop:bg-scrim/80"
+    aria-label={garmentLabel(g, t)}
+    oncancel={(e) => {
+      e.preventDefault();
+      viewerOpen = false;
+    }}
+    onclose={() => (viewerOpen = false)}
+  >
+    {#if viewerOpen && url}
+      <div class="relative flex h-full flex-col p-3">
+        <button
+          type="button"
+          class="absolute top-6 right-6 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white"
+          aria-label={t('common.closePhotoViewer')}
+          onclick={() => (viewerOpen = false)}
+        >
+          <Icon name="x" size={18} />
+        </button>
+        <div
+          class="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-line bg-tile p-3"
+          role="presentation"
+          ontouchstart={pinchStart}
+          ontouchmove={pinchMove}
+        >
+          <img
+            src={url}
+            alt={garmentLabel(g, t)}
+            class="max-h-full max-w-full touch-none rounded-xl object-contain"
+            style:transform="translate({panX}px, {panY}px) scale({zoom})"
+            ondblclick={toggleZoom}
+          />
+        </div>
+      </div>
+    {/if}
+  </dialog>
+
+  {#if bag}
+    <svg class="bag-cord" viewBox="0 0 50 44" aria-hidden="true">
+      <path
+        d="M24 38 C2 27 7 3 25 3 C43 3 48 27 26 38"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+      />
+    </svg>
+  {/if}
+  <div class={bag ? 'bag-hangtag' : 'tag max-w-xl'} style:--bag-color={bagColor}>
+    <div class={bag ? 'bag-hangtag-inner' : 'tag-stitch'}>
+      {#if bag}<span class="bag-eyelet" aria-hidden="true"></span>{/if}
+      <div class="py-3">
+        {#if maker}
+          <p class="meta mb-1">
+            {[maker.city ?? maker.country, maker.year].filter(Boolean).join(' · ')}
+          </p>
+        {/if}
+        <h1>{tagTitle(g, t)}</h1>
+        {#if subtitle(g, t, lang.current)}
+          <p class="meta mt-1">{subtitle(g, t, lang.current)}</p>
+        {/if}
+      </div>
+
+      <dl>
+        {#if !bag}
+          <div class="tag-row">
+            <dt class="meta">{t('garmentForm.garment')}</dt>
+            <dd>{typeLabel(g, t) || t(`category.${g.category}` as TranslationKey)}</dd>
+          </div>
+        {/if}
+        {#if g.colorName || g.colorHex}
+          <div class="tag-row">
+            <dt class="meta">{t('garmentForm.color')}</dt>
+            <dd class="flex items-center gap-2">
+              {#if g.colorName}{t(colorTranslationKey(g.colorName) as TranslationKey)}{/if}
+              <span class="swatch-dot" style:background-color={g.colorHex || '#c8c4be'}></span>
+            </dd>
+          </div>
+        {/if}
+        {#if g.material.length}
+          <div class="tag-row">
+            <dt class="meta">{t('common.material')}</dt>
+            <dd class="py-2 text-right">
+              {#each g.material as e (e.name)}
+                <p>
+                  {materialLabel(e.name, t)}
+                  {#if e.pct != null}<span class="text-muted">{e.pct}%</span>{/if}
+                </p>
+              {/each}
+            </dd>
+          </div>
+        {/if}
+        {#if g.purchasePrice != null}
+          <div class="tag-row">
+            <dt class="meta">{t('garments.price')}</dt>
+            <dd>{price(g.purchasePrice)}</dd>
+          </div>
+        {/if}
+        {#if g.purchaseDate}
+          <div class="tag-row">
+            <dt class="meta">{t('garmentForm.date')}</dt>
+            <dd>{day(g.purchaseDate)}</dd>
+          </div>
+        {/if}
+        {#if inOutfits !== null}
+          <div class="tag-row">
+            <dt class="meta">{t('bags.inOutfits')}</dt>
+            <dd>{inOutfits}</dd>
+          </div>
+        {/if}
+      </dl>
+
+      {#if g.notes}
+        <p class="py-3 text-sm whitespace-pre-line text-muted">{g.notes}</p>
+      {/if}
+    </div>
+  </div>
+
+  <div class="mt-6 flex max-w-xl justify-center">
+    {#if g.place === 'gone'}
+      <button
+        type="button"
+        class="min-h-11 cursor-pointer text-sm font-medium text-accent"
+        onclick={() => write(() => bringBack(g.id))}
+      >
+        {t('past.bringBack')}
+      </button>
+    {:else}
+      <button
+        type="button"
+        class="min-h-11 cursor-pointer text-sm text-muted underline underline-offset-4"
+        onclick={openGone}
+      >
+        {t('past.action')}
+      </button>
+    {/if}
+  </div>
+
+  <Sheet open={goneOpen} title={t('past.action')} onclosed={() => (goneOpen = false)}>
+    <p class="meta">{t('past.hint')}</p>
+    <div class="rows mt-3">
+      <div class="py-2">
+        <span class="meta">{t('past.how')}</span>
+        <div class="words" role="group" aria-label={t('past.how')}>
+          {#each GONE_HOW as how (how)}
+            <button
+              type="button"
+              aria-pressed={goneHow === how}
+              onclick={() => (goneHow = goneHow === how ? null : how)}
+            >
+              {t(`goneHow.${how}`)}
+            </button>
+          {/each}
+        </div>
+      </div>
+      <label class="tag-row">
+        <span class="meta">{t('past.when')}</span>
+        <input type="date" class="tag-input" bind:value={goneOn} />
+      </label>
+    </div>
+    <div class="sheet-footer">
+      <button
+        type="button"
+        class="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-md bg-accent px-4 font-medium text-on-accent"
+        onclick={() => markGone(g)}
+      >
+        {t('past.confirm')}
+      </button>
+    </div>
+  </Sheet>
 {/if}

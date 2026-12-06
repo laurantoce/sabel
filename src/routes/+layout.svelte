@@ -6,6 +6,7 @@
   import { handleAndroidBack } from '#lib/android-back.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
   import type { TranslationKey } from '#lib/i18n/translations.ts';
+  import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
   import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 
   let { children } = $props();
@@ -93,3 +94,5 @@
     {/each}
   </nav>
 </div>
+
+<ConfirmDialog />

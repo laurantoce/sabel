@@ -312,6 +312,58 @@ h1 {
     }
   }
 
+  /* The hanging tag of a bag: leather, mostly dark brown so the cream text stays readable
+     for any bag color, hung from a tan cord. */
+  .bag-cord {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 3.25rem;
+    height: 2.75rem;
+    margin: 0.75rem auto -2.5rem;
+    color: #b0805f;
+    pointer-events: none;
+  }
+  .bag-hangtag {
+    --leather-ink: #fbefe6;
+    --leather-line: color-mix(in oklab, var(--leather-ink) 45%, transparent);
+    max-width: 24rem;
+    margin-inline: auto;
+    padding: 0.6rem;
+    background: color-mix(in oklab, var(--bag-color, #8a4b2a) 30%, #2a1a12);
+    color: var(--leather-ink);
+    clip-path: polygon(12% 0, 88% 0, 100% 1.6rem, 100% 100%, 0 100%, 0 1.6rem);
+  }
+  .bag-hangtag-inner {
+    margin-top: 0.55rem;
+    padding: 0.5rem 0.9rem 0.65rem;
+    border: 1px dashed var(--leather-line);
+    overflow-wrap: anywhere;
+  }
+  .bag-hangtag .meta,
+  .bag-hangtag .text-muted {
+    color: color-mix(in oklab, var(--leather-ink) 85%, transparent);
+  }
+  .bag-eyelet {
+    display: block;
+    width: 0.95rem;
+    height: 0.95rem;
+    margin: 0 auto;
+    border: 2px solid var(--leather-ink);
+    border-radius: 50%;
+    background: var(--color-canvas);
+  }
+  .bag-hangtag-inner > div {
+    text-align: center;
+  }
+  .bag-hangtag-inner .tag-row {
+    min-height: 2.75rem;
+    border-top: 1px dotted var(--leather-line);
+  }
+  .bag-hangtag-inner .tag-row dd {
+    text-align: right;
+  }
+
   /* Keeps a sheet's main action in reach while its content scrolls. */
   .sheet-footer {
     position: sticky;
