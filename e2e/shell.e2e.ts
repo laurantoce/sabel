@@ -14,5 +14,6 @@ test('the app opens on the wardrobe and the bar navigates', async ({ page }) => 
   await bar.getByRole('link', { name: 'Wardrobe' }).click();
 
   await bar.getByRole('button', { name: 'Add' }).click();
-  await expect(page).toHaveURL(/\/wardrobe\?adding=1$/);
+  // The + opens the add sheet; the wardrobe then drops ?adding=1 so + works again.
+  await expect(page.getByRole('dialog', { name: 'Add garment' })).toBeVisible();
 });
