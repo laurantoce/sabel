@@ -127,8 +127,8 @@ shape works. Sabel aims to do better on these points:
 
 ## Experiment: on-device cut-out (2026-11-30)
 
-The test page is `experiments/cutout/index.html` in the old `wardrobe-app` repository. Start it with the `cutout-test` entry in
-`.claude/launch.json` and pick photos. It compares three models on the same photo:
+The test page is [`experiments/cutout/index.html`](../../experiments/cutout/index.html). Serve the
+folder with any static server (it loads its libraries from CDNs) and pick photos. It compares three models on the same photo:
 
 | Model | Size | Labels | Warm time (desktop browser, WASM, one thread) |
 |---|---|---|---|
@@ -191,8 +191,8 @@ everything it does.
 
 The new app lives in a **new private repository** (`sabel`), started 2026-11-30. It becomes
 public at release, so the public history has none of the old stacks and nothing about the
-owner's server. The old `wardrobe-app` repository stays private as the archive of the old app, which stays
-deployed until the new one does everything it does.
+owner's server. The old `wardrobe-app` repository stays private as the archive of the old app.
+The old app was switched off on 2026-12-06.
 
 ## Open questions
 

@@ -11,9 +11,10 @@ likes to work. Keep it current.
   (`src/lib/ai/`, off by default, key never exported), and update notification
   (`src/lib/updates/`, service worker on the web, GitHub releases check on the APK,
   [docs/releasing.md](docs/releasing.md)). Version comes only from `package.json`.
-- The old app (Angular + FastAPI) in the private repository `wardrobe-app` is still the one in
-  use. The owner's 30 garments were exported with its `scripts/export-to-sabel.mjs` and import
-  cleanly (Settings → Import).
+- The old app (Angular + FastAPI, private repository `wardrobe-app`) was switched off on
+  2026-12-06; the owner uses Sabel on the phone as a PWA. Their 30 garments came over with the
+  old repository's `scripts/export-to-sabel.mjs`. Product ideas from the old app are in
+  [docs/backlog.md](docs/backlog.md).
 - Backup: export/import as one zip, format in [docs/export-format.md](docs/export-format.md);
   rows go through `src/lib/db/merge.ts` (newer `updated_at` wins), the rule sync will reuse.
   Export on Android goes through `@capacitor/filesystem` + `@capacitor/share` (share sheet),

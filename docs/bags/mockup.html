@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borse — mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&family=Geist+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:16px;background:#d8d8d2;font:13px/1.4 Geist,sans-serif;color:#151514}
+.w{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,300px));gap:16px;justify-content:center}
+.p{height:450px;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;background:#F3F3EF;font-size:12px}
+.m{font-family:'Geist Mono',monospace;font-size:11px}
+.t{font:italic 28px/1 'Instrument Serif',serif;padding:18px 14px 4px}
+.sh{display:flex;justify-content:space-around;align-items:flex-end;border-bottom:3px solid #151514;margin:0 12px;padding-top:14px}
+.r{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dotted #E7C9B6}
+.a{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #D6D6CD}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="tote" viewBox="0 0 60 60"><path fill="none" stroke="currentColor" stroke-width="3" d="M19 24 C19 6 41 6 41 24"/><path fill="currentColor" d="M8 22H52L48 56H12Z"/></symbol>
+<symbol id="flap" viewBox="0 0 60 60"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M12 30 C12 0 48 0 48 30"/><path fill="currentColor" d="M8 28H52V52Q52 56 48 56H12Q8 56 8 52Z"/><path fill="none" stroke="#fff" stroke-opacity=".45" d="M8 40Q30 50 52 40"/></symbol>
+</svg>
+<div class="w">
+  <!-- 1. Hang tag -->
+  <div class="p">
+    <div style="height:150px;display:flex;justify-content:center;align-items:flex-end"><svg width="140" height="140" style="color:#8A4B2A"><use href="#tote"/></svg></div>
+    <svg width="100%" height="46" viewBox="0 0 220 46"><path d="M150 0C170 18 120 16 110 44" fill="none" stroke="#151514" stroke-width="1.5"/></svg>
+    <div style="margin:-12px 22px 14px;background:#8A4B2A;color:#FBEFE6;clip-path:polygon(18% 0,82% 0,100% 11%,100% 100%,0 100%,0 11%);padding:9px;flex:1">
+      <div style="border:1px dashed #E7C9B6;height:100%;box-sizing:border-box;padding:6px 12px">
+        <div style="width:12px;height:12px;border-radius:50%;background:#F3F3EF;border:2px solid #E7C9B6;margin:0 auto 6px"></div>
+        <div class="m" style="text-align:center">napoli · dal 1865</div>
+        <div style="font:italic 26px 'Instrument Serif',serif;text-align:center">Tote cuoio</div>
+        <div style="text-align:center;margin-bottom:6px">Tramontano</div>
+        <div class="r"><span class="m">pelle</span><span>cuoio</span></div>
+        <div class="r"><span class="m">con te da</span><span>2 anni</span></div>
+        <div class="r" style="border:0"><span class="m">in outfit</span><span>7</span></div>
+      </div>
+    </div>
+  </div>
+  <!-- 2. Showcase -->
+  <div class="p">
+    <div class="t">La collezione</div><div class="m" style="padding:0 14px;color:#66665F">4 borse · 2 maison</div>
+    <div class="sh"><svg width="76" height="82" style="color:#8A4B2A"><use href="#tote"/></svg><svg width="70" height="72" style="color:#1C1917"><use href="#flap"/></svg></div>
+    <div class="m" style="display:flex;justify-content:space-around;padding:5px"><span>tramontano</span><span>coccinelle</span></div>
+    <div class="sh"><svg width="64" height="66" style="color:#7B2D3A"><use href="#flap"/></svg><svg width="72" height="76" style="color:#D8C4A5"><use href="#tote"/></svg></div>
+    <div class="m" style="display:flex;justify-content:space-around;padding:5px"><span>coccinelle</span><span>tramontano</span></div>
+    <div style="margin:auto 12px 12px;border:1px solid #151514;border-radius:6px;padding:10px;display:flex;justify-content:space-between"><span>Timbri e traguardi</span><span class="m">3 di 6</span></div>
+  </div>
+  <!-- 3. Passport -->
+  <div class="p">
+    <div class="t">Il passaporto</div>
+    <div style="display:flex;justify-content:center;gap:14px;padding:10px 0 6px">
+      <svg width="86" height="86" style="transform:rotate(-8deg)"><g fill="none" stroke="#9C4A26"><circle cx="43" cy="43" r="39" stroke-width="2"/><circle cx="43" cy="43" r="32" stroke-dasharray="3 3"/></g><g fill="#9C4A26" text-anchor="middle" font-family="Geist Mono,monospace"><text x="43" y="40" font-size="13">napoli</text><text x="43" y="57" font-size="11">1865</text></g></svg>
+      <svg width="86" height="86" style="transform:rotate(7deg)"><g fill="none" stroke="#3A5F91"><rect x="6" y="14" width="74" height="58" rx="6" stroke-width="2"/><rect x="12" y="20" width="62" height="46" rx="3" stroke-dasharray="3 3"/></g><g fill="#3A5F91" text-anchor="middle" font-family="Geist Mono,monospace"><text x="43" y="41" font-size="13">parma</text><text x="43" y="57" font-size="11">1978</text></g></svg>
+    </div>
+    <div style="padding:0 14px">
+      <div class="a">✓<div><b>Due città</b><div class="m">napoli e parma</div></div></div>
+      <div class="a">✓<div><b>Inseparabili</b><div class="m">una borsa in 5 outfit</div></div></div>
+      <div class="a">✓<div><b>Primo anniversario</b><div class="m">un anno insieme</div></div></div>
+      <div class="a" style="color:#66665F">○<div>Tavolozza<div class="m">4 colori di 5</div></div></div>
+    </div>
+  </div>
+</div>
+</html>

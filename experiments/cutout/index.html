@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutout test</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; background: #fafaf7; color: #1a1a1a; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 13px; margin: 12px 0 4px; }
+  p { margin: 4px 0 12px; color: #555; }
+  #status { font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-line; }
+  .row { margin: 16px 0; border-top: 1px solid #ccc; padding-top: 8px; }
+  .meta { font-family: ui-monospace, monospace; font-size: 12px; color: #555; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  figure { margin: 0; }
+  figcaption { font-family: ui-monospace, monospace; font-size: 11px; }
+  canvas { width: 100%; height: auto; display: block;
+    background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+</style>
+</head>
+<body>
+<h1>Cutout test</h1>
+<p>Ritaglio sul dispositivo, nessun server: MediaPipe, SegFormer b0 e b2 a confronto. Scegli una o più foto.</p>
+<input id="files" type="file" accept="image/*" multiple>
+<div id="status"></div>
+<div id="out"></div>
+
+<script type="module">
+// ponytail: throwaway experiment to judge on-device cutout quality, not app code.
+import { FilesetResolver, ImageSegmenter, PoseLandmarker }
+  from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+import { pipeline, RawImage }
+  from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+
+const statusEl = document.getElementById('status');
+const out = document.getElementById('out');
+const MAX = 1280; // phone canvas memory
+const log = line => { statusEl.textContent += line + '\n'; };
+
+async function timed(label, make) {
+  const t = performance.now();
+  try { const v = await make(); log(`${label}: pronto in ${Math.round(performance.now() - t)} ms`); return v; }
+  catch (e) { log(`${label}: errore ${e.message}`); return null; }
+}
+
+// --- MediaPipe: one "clothes" class, upper/lower split at the hip line ---
+async function mpCreate(make, options) {
+  try { return await make({ ...options, baseOptions: { ...options.baseOptions, delegate: 'GPU' } }); }
+  catch { return make({ ...options, baseOptions: { ...options.baseOptions, delegate: 'CPU' } }); }
+}
+const mediapipe = timed('mediapipe', async () => {
+  const vision = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const segmenter = await mpCreate(o => ImageSegmenter.createFromOptions(vision, o), {
+    baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite' },
+    runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true,
+  });
+  const pose = await mpCreate(o => PoseLandmarker.createFromOptions(vision, o), {
+    baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task' },
+    runningMode: 'IMAGE', numPoses: 1,
+  });
+  return { segmenter, pose };
+});
+
+async function runMediapipe({ segmenter, pose }, src) {
+  const seg = segmenter.segment(src);
+  const m = seg.confidenceMasks;
+  const size = [m[0].width, m[0].height];
+  const bg = m[0].getAsFloat32Array(), clothes = m[4].getAsFloat32Array(); // bg, hair, body, face, clothes, other
+  seg.close();
+  const lm = pose.detect(src).landmarks[0];
+  // ponytail: hip-line split; tucked or long tops bleed across it.
+  const hipY = lm ? (lm[23].y + lm[24].y) / 2 : null;
+  const tiles = [
+    ['senza sfondo', size, i => 1 - bg[i]],
+    ['solo capi', size, i => clothes[i]],
+  ];
+  if (hipY !== null) tiles.push(
+    ['sopra', size, (i, y) => y < hipY ? clothes[i] : 0],
+    ['sotto', size, (i, y) => y >= hipY ? clothes[i] : 0]);
+  return tiles;
+}
+
+// --- SegFormer clothes: real per-garment labels (hard masks) ---
+// WASM + int8: the small download a phone app would ship. (WebGPU with q8 returned empty masks.)
+const segformer = model => pipeline('image-segmentation', model, { dtype: 'q8' });
+const b0 = timed('segformer b0 (~4 MB)', () => segformer('Xenova/segformer_b0_clothes'));
+const b2 = timed('segformer b2 (~29 MB)', () => segformer('Xenova/segformer_b2_clothes'));
+
+const GROUPS = {
+  'solo capi': ['Upper-clothes', 'Skirt', 'Pants', 'Dress', 'Belt', 'Left-shoe', 'Right-shoe', 'Scarf', 'Hat', 'Bag'],
+  'sopra': ['Upper-clothes'],
+  'sotto': ['Pants', 'Skirt'],
+  'vestito': ['Dress'],
+  'scarpe': ['Left-shoe', 'Right-shoe'],
+};
+async function runSegformer(segment, src) {
+  // The model sees 512 px anyway; a smaller input keeps the label masks cheap. cut() scales them up.
+  const s = Math.min(1, 512 / Math.max(src.width, src.height));
+  const small = new OffscreenCanvas(Math.round(src.width * s), Math.round(src.height * s));
+  small.getContext('2d').drawImage(src, 0, 0, small.width, small.height);
+  const parts = await segment(RawImage.fromCanvas(small));
+  const notBg = parts.filter(p => p.label !== 'Background');
+  const tiles = [];
+  for (const [name, labels] of [['senza sfondo', null], ...Object.entries(GROUPS)]) {
+    const masks = (labels ? parts.filter(p => labels.includes(p.label)) : notBg).map(p => p.mask);
+    if (!masks.length) continue;
+    tiles.push([name, [masks[0].width, masks[0].height], i => masks.some(m => m.data[i]) ? 1 : 0]);
+  }
+  return tiles;
+}
+
+// --- page ---
+const models = [
+  ['mediapipe', mediapipe, runMediapipe],
+  ['segformer b0', b0, runSegformer],
+  ['segformer b2', b2, runSegformer],
+];
+
+document.getElementById('files').addEventListener('change', async e => {
+  for (const file of e.target.files) await run(file);
+});
+
+async function run(file) {
+  const bitmap = await createImageBitmap(file);
+  const s = Math.min(1, MAX / Math.max(bitmap.width, bitmap.height));
+  const w = Math.round(bitmap.width * s), h = Math.round(bitmap.height * s);
+  const src = new OffscreenCanvas(w, h);
+  src.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+  const pixels = src.getContext('2d').getImageData(0, 0, w, h);
+
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<div class="meta">${file.name} · ${w}×${h}</div>`;
+  row.append(tilesEl([['originale', cut(pixels, [1, 1], () => 1)]]));
+  out.prepend(row);
+
+  for (const [name, ready, runModel] of models) {
+    const model = await ready;
+    if (!model) continue;
+    const t = performance.now();
+    const tiles = await runModel(model, src);
+    const ms = Math.round(performance.now() - t);
+    row.insertAdjacentHTML('beforeend', `<h2>${name} <span class="meta">${ms} ms</span></h2>`);
+    row.append(tilesEl(tiles.map(([label, size, alphaAt]) => [label, cut(pixels, size, alphaAt)])));
+  }
+}
+
+function tilesEl(tiles) {
+  const grid = document.createElement('div');
+  grid.className = 'tiles';
+  for (const [label, canvas] of tiles) {
+    const f = document.createElement('figure');
+    f.append(canvas);
+    f.insertAdjacentHTML('beforeend', `<figcaption>${label}</figcaption>`);
+    grid.append(f);
+  }
+  return grid;
+}
+
+// Copy the photo with alpha from a mask of any size; alphaAt(maskIndex, yNormalized).
+function cut(pixels, [mw, mh], alphaAt) {
+  const { width: w, height: h } = pixels;
+  const img = new ImageData(new Uint8ClampedArray(pixels.data), w, h);
+  for (let y = 0; y < h; y++) {
+    const my = Math.min(mh - 1, Math.floor(y * mh / h));
+    for (let x = 0; x < w; x++) {
+      const mi = my * mw + Math.min(mw - 1, Math.floor(x * mw / w));
+      // ramp confidence 0.3..0.7 to alpha 0..1: drops the faint haze, keeps soft edges
+      img.data[(y * w + x) * 4 + 3] = 255 * (alphaAt(mi, y / h) - 0.3) / 0.4;
+    }
+  }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').putImageData(img, 0, 0);
+  return c;
+}
+</script>
+</body>
+</html>
