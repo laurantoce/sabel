@@ -47,7 +47,7 @@ test('removes the background on the device, can go back, and saves the cut-out',
   const img = form.getByRole('img', { name: 'Photo' });
   expect((await look(img)).width).toBe(200);
   // Nothing is downloaded or run until it is tapped.
-  expect(hits).toEqual({ model: 0, wasm: 0 });
+  expect(hits).toEqual({ subject: 0, garments: 0, wasm: 0 });
 
   await form.getByRole('button', { name: 'Remove background' }).click();
   await expect(form.getByRole('button', { name: 'Back to original' })).toBeVisible();
@@ -60,18 +60,24 @@ test('removes the background on the device, can go back, and saves the cut-out',
   expect(cut.middle[0]).toBeGreaterThan(240);
   expect(cut.middle[1]).toBeLessThan(15);
   expect(cut.middle[3]).toBe(255);
-  expect(hits).toEqual({ model: 1, wasm: 1 });
+  expect(hits).toEqual({ subject: 1, garments: 0, wasm: 1 });
 
   await form.getByRole('button', { name: 'Back to original' }).click();
   expect((await look(img)).width).toBe(200);
   await expect(form.getByRole('button', { name: 'Back to original' })).toHaveCount(0);
 
-  // Second run: the model comes from the cache, not from the network.
+  // Switching to Garment only downloads the garment model lazily and reuses the cached runtime.
   await form.getByRole('button', { name: 'Garment only' }).click();
   await form.getByRole('button', { name: 'Remove background' }).click();
   await expect(form.getByRole('button', { name: 'Back to original' })).toBeVisible();
   expect((await look(img)).corner[3]).toBe(0);
-  expect(hits).toEqual({ model: 1, wasm: 1 });
+  expect(hits).toEqual({ subject: 1, garments: 1, wasm: 1 });
+
+  // Repeating uses the cached model, not the network.
+  await form.getByRole('button', { name: 'Back to original' }).click();
+  await form.getByRole('button', { name: 'Remove background' }).click();
+  await expect(form.getByRole('button', { name: 'Back to original' })).toBeVisible();
+  expect(hits).toEqual({ subject: 1, garments: 1, wasm: 1 });
 
   await form.getByLabel('Name', { exact: true }).fill('Red tee');
   await form.getByRole('button', { name: 'Add garment' }).click();

@@ -4,10 +4,10 @@ import { crc32, deflateSync } from 'node:zlib';
 import type { Page } from '@playwright/test';
 
 // The cut-out downloads a model and the ONNX Runtime WASM on first use. The tests never reach
-// the network: those two URLs are answered here. The runtime is the real one from node_modules
-// (so the worker, ONNX Runtime and the pixel pipeline all run for real); the model is a tiny
-// network built by hand that "segments" by color: green-ish pixels are Background (class 0),
-// the rest is Upper-clothes (class 4), whatever the photo.
+// the network: those URLs are answered here. The runtime is the real one from node_modules (so
+// the worker, ONNX Runtime and the pixel pipeline all run for real); the two stub models are tiny
+// networks built by hand that segment by the green channel: green-ish/white pixels are background,
+// red pixels are the foreground (or class 1 `top` in the 6-class garment model).
 
 const require = createRequire(import.meta.url);
 const mjs = readFileSync(require.resolve('onnxruntime-web/ort-wasm-simd-threaded.mjs'));
@@ -54,16 +54,16 @@ const info = (no: number, name: string, dims: number[]) =>
     )
   ]);
 
-function stubModel(): Buffer {
-  const classes = 18;
+function stubGarmentModel(): Buffer {
+  const classes = 6;
   const weights = new Array(classes * 3).fill(0);
-  weights[0 * 3 + 1] = 1; // Background follows the green channel
-  weights[4 * 3 + 1] = -1; // Upper-clothes is the opposite
+  weights[0 * 3 + 1] = 1; // rest follows the green channel
+  weights[1 * 3 + 1] = -1; // top is the opposite
   const bias = new Array(classes).fill(-10);
   bias[0] = 0;
-  bias[4] = 0;
+  bias[1] = 0;
   const pool = [
-    ...text(1, 'pixel_values'),
+    ...text(1, 'input'),
     ...text(2, 'pooled'),
     ...text(4, 'AveragePool'),
     ...bytes(5, [...text(1, 'kernel_shape'), ...num(20, 7), ...num(8, 4), ...num(8, 4)]),
@@ -79,11 +79,41 @@ function stubModel(): Buffer {
   const graph = [
     ...bytes(1, pool),
     ...bytes(1, conv),
-    ...text(2, 'stub'),
+    ...text(2, 'stub-garments'),
     ...tensor('w', [classes, 3, 1, 1], weights),
     ...tensor('b', [classes], bias),
-    ...info(11, 'pixel_values', [1, 3, 512, 512]),
-    ...info(12, 'logits', [1, classes, 128, 128])
+    ...info(11, 'input', [1, 3, 320, 320]),
+    ...info(12, 'logits', [1, classes, 80, 80])
+  ];
+  return Buffer.from([...num(1, 8), ...bytes(8, num(2, 13)), ...bytes(7, graph)]);
+}
+
+function stubSubjectModel(): Buffer {
+  // Single-channel saliency map: -green so red is high and white is low.
+  const weights = [0, -1, 0];
+  const bias = [0];
+  const pool = [
+    ...text(1, 'input'),
+    ...text(2, 'pooled'),
+    ...text(4, 'AveragePool'),
+    ...bytes(5, [...text(1, 'kernel_shape'), ...num(20, 7), ...num(8, 4), ...num(8, 4)]),
+    ...bytes(5, [...text(1, 'strides'), ...num(20, 7), ...num(8, 4), ...num(8, 4)])
+  ];
+  const conv = [
+    ...text(1, 'pooled'),
+    ...text(1, 'w'),
+    ...text(1, 'b'),
+    ...text(2, 'saliency'),
+    ...text(4, 'Conv')
+  ];
+  const graph = [
+    ...bytes(1, pool),
+    ...bytes(1, conv),
+    ...text(2, 'stub-subject'),
+    ...tensor('w', [1, 3, 1, 1], weights),
+    ...tensor('b', [1], bias),
+    ...info(11, 'input', [1, 3, 320, 320]),
+    ...info(12, 'saliency', [1, 1, 80, 80])
   ];
   return Buffer.from([...num(1, 8), ...bytes(8, num(2, 13)), ...bytes(7, graph)]);
 }
@@ -120,15 +150,21 @@ export function rectPng(width: number, height: number, rect: [number, number, nu
   ]);
 }
 
-/** Serves the model and the runtime; `fail` makes both downloads fail (offline). */
+/** Serves both models and the runtime; `fail` makes downloads fail (offline). */
 export async function stubCutoutAssets(page: Page, options: { fail?: boolean } = {}) {
-  const model = stubModel();
-  const hits = { model: 0, wasm: 0 };
-  await page.route('https://huggingface.co/**', (route) => {
-    hits.model++;
+  const subject = stubSubjectModel();
+  const garments = stubGarmentModel();
+  const hits = { subject: 0, garments: 0, wasm: 0 };
+  await page.route('**/cutout/*.onnx', (route) => {
+    const isSubject = route.request().url().endsWith('u2netp-fp16.onnx');
+    if (isSubject) hits.subject++;
+    else hits.garments++;
     return options.fail
       ? route.abort('internetdisconnected')
-      : route.fulfill({ body: model, contentType: 'application/octet-stream' });
+      : route.fulfill({
+          body: isSubject ? subject : garments,
+          contentType: 'application/octet-stream'
+        });
   });
   await page.route('https://cdn.jsdelivr.net/**', (route) => {
     const isWasm = route.request().url().endsWith('.wasm');

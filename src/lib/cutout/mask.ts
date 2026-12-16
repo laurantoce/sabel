@@ -45,11 +45,35 @@ export function maskFromLabels(labels: Uint8Array, classes: Set<number>): Uint8A
   return out;
 }
 
+/** Min-max normalizes a single-channel saliency map (such as U2-Netp output) to 0..255. */
+export function saliencyMask(values: Float32Array, width: number, height: number): Uint8Array {
+  const n = width * height;
+  const out = new Uint8Array(n);
+  if (!n) return out;
+  let min = values[0];
+  let max = values[0];
+  for (let i = 1; i < n; i++) {
+    if (values[i] < min) min = values[i];
+    if (values[i] > max) max = values[i];
+  }
+  const span = max - min;
+  if (span <= 0) return out;
+  for (let i = 0; i < n; i++) out[i] = Math.round(((values[i] - min) / span) * 255);
+  return out;
+}
+
 /** Share of pixels that are set. */
 export function coverage(mask: Uint8Array): number {
   let n = 0;
   for (let i = 0; i < mask.length; i++) if (mask[i]) n++;
   return mask.length ? n / mask.length : 0;
+}
+
+/** Share of alpha pixels above `threshold` (0..255). */
+export function alphaCoverage(alpha: Uint8Array, threshold = 127): number {
+  let n = 0;
+  for (let i = 0; i < alpha.length; i++) if (alpha[i] > threshold) n++;
+  return alpha.length ? n / alpha.length : 0;
 }
 
 /** Keeps the largest connected region (8-neighbours) and any other one at least `minRatio` of
@@ -97,13 +121,35 @@ export function keepMainRegions(
   return out;
 }
 
-/** Bilinear upsample of a binary mask to 0..255, so the edge is smooth instead of blocky. */
+/** Bilinear upsample of a binary mask (0/1) to 0..255, so the edge is smooth instead of blocky. */
 export function upsampleMask(
   mask: Uint8Array,
   width: number,
   height: number,
   toWidth: number,
   toHeight: number
+): Uint8Array {
+  return bilinearUpsample(mask, width, height, toWidth, toHeight, 255);
+}
+
+/** Bilinear upsample of a continuous 0..255 alpha mask. */
+export function upsampleAlpha(
+  alpha: Uint8Array,
+  width: number,
+  height: number,
+  toWidth: number,
+  toHeight: number
+): Uint8Array {
+  return bilinearUpsample(alpha, width, height, toWidth, toHeight, 1);
+}
+
+function bilinearUpsample(
+  src: Uint8Array,
+  width: number,
+  height: number,
+  toWidth: number,
+  toHeight: number,
+  scale: number
 ): Uint8Array {
   const out = new Uint8Array(toWidth * toHeight);
   const sx = width / toWidth;
@@ -118,9 +164,9 @@ export function upsampleMask(
       const x0 = Math.floor(fx);
       const x1 = Math.min(x0 + 1, width - 1);
       const wx = fx - x0;
-      const top = mask[y0 * width + x0] * (1 - wx) + mask[y0 * width + x1] * wx;
-      const bottom = mask[y1 * width + x0] * (1 - wx) + mask[y1 * width + x1] * wx;
-      out[y * toWidth + x] = Math.round((top * (1 - wy) + bottom * wy) * 255);
+      const top = src[y0 * width + x0] * (1 - wx) + src[y0 * width + x1] * wx;
+      const bottom = src[y1 * width + x0] * (1 - wx) + src[y1 * width + x1] * wx;
+      out[y * toWidth + x] = Math.round((top * (1 - wy) + bottom * wy) * scale);
     }
   }
   return out;
@@ -209,6 +255,57 @@ export function boundingBox(
     width: Math.min(width, maxX + pad + 1) - x,
     height: Math.min(height, maxY + pad + 1) - y
   };
+}
+
+/** Tight crop around all detected garments (label > 0) for a second, closer pass, keeping the
+ *  photo's aspect ratio so nothing gets distorted. `null` when nothing is found or the garments
+ *  already fill the frame. */
+export function zoomBox(
+  labels: Uint8Array,
+  width: number,
+  height: number,
+  photoWidth: number,
+  photoHeight: number,
+  pad = 0.15
+): Box | null {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (labels[y * width + x] > 0) {
+        xs.push(x);
+        ys.push(y);
+      }
+    }
+  }
+  if (xs.length < 50) return null;
+  xs.sort((a, b) => a - b);
+  ys.sort((a, b) => a - b);
+  // 1st..99th percentile ignores stray specks.
+  const lo = Math.floor(0.01 * (xs.length - 1));
+  const hi = Math.floor(0.99 * (xs.length - 1));
+  const x0 = xs[lo] / width;
+  const x1 = xs[hi] / width;
+  const y0 = ys[lo] / height;
+  const y1 = ys[hi] / height;
+  const side = Math.min(1, Math.max(x1 - x0, y1 - y0) * (1 + 2 * pad));
+  if (side >= 0.95) return null;
+  const cx = Math.min(Math.max((x0 + x1) / 2, side / 2), 1 - side / 2);
+  const cy = Math.min(Math.max((y0 + y1) / 2, side / 2), 1 - side / 2);
+  const x = Math.max(0, Math.round((cx - side / 2) * photoWidth));
+  const y = Math.max(0, Math.round((cy - side / 2) * photoHeight));
+  const bw = Math.min(photoWidth, Math.round((cx + side / 2) * photoWidth)) - x;
+  const bh = Math.min(photoHeight, Math.round((cy + side / 2) * photoHeight)) - y;
+  return bw > 0 && bh > 0 ? { x, y, width: bw, height: bh } : null;
+}
+
+/** Places a `box`-sized alpha patch into a zero-filled `width × height` mask. */
+export function placeMask(patch: Uint8Array, box: Box, width: number, height: number): Uint8Array {
+  const out = new Uint8Array(width * height);
+  for (let y = 0; y < box.height; y++) {
+    out.set(patch.subarray(y * box.width, (y + 1) * box.width), (box.y + y) * width + box.x);
+  }
+  return out;
 }
 
 /** The `box` part of an RGBA image with `alpha` as its alpha channel. */

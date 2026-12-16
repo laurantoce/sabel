@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { LABELS, modeClasses } from './labels.ts';
 import {
+  alphaCoverage,
   argmaxLabels,
   boundingBox,
   coverage,
   cropWithAlpha,
   keepMainRegions,
   maskFromLabels,
+  placeMask,
+  saliencyMask,
   softenMask,
   toTensorData,
-  upsampleMask
+  upsampleAlpha,
+  upsampleMask,
+  zoomBox
 } from './mask.ts';
 
 describe('toTensorData', () => {
@@ -27,21 +32,68 @@ describe('toTensorData', () => {
 });
 
 describe('labels', () => {
-  it('has the 18 classes of the model', () => {
-    expect(LABELS).toHaveLength(18);
-    expect(LABELS[4]).toBe('Upper-clothes');
+  it('has the 6 classes of sabel-cutout', () => {
+    expect(LABELS).toHaveLength(6);
+    expect(LABELS[0]).toBe('rest');
   });
 
   it('picks classes per mode', () => {
     const id = (l: (typeof LABELS)[number]) => LABELS.indexOf(l);
     expect(modeClasses('subject').has(0)).toBe(false);
-    expect(modeClasses('subject').has(id('Face'))).toBe(true);
-    expect([...modeClasses('upper')]).toEqual([id('Upper-clothes')]);
-    expect(modeClasses('lower')).toEqual(new Set([id('Pants'), id('Skirt')]));
+    expect(modeClasses('upper')).toEqual(new Set([id('top'), id('outer')]));
+    expect(modeClasses('lower')).toEqual(new Set([id('bottom')]));
     const full = modeClasses('full');
-    for (const l of ['Dress', 'Belt', 'Left-shoe', 'Hat', 'Bag', 'Scarf'] as const)
+    for (const l of ['top', 'outer', 'bottom', 'dress', 'shoes'] as const)
       expect(full.has(id(l))).toBe(true);
-    expect(full.has(id('Face'))).toBe(false);
+    expect(full.has(id('rest'))).toBe(false);
+  });
+});
+
+describe('saliencyMask and alphaCoverage', () => {
+  it('min-max normalizes floats to 0..255 and returns zeros for a flat map', () => {
+    expect([...saliencyMask(new Float32Array([-1, 0, 1, 3]), 2, 2)]).toEqual([0, 64, 128, 255]);
+    expect([...saliencyMask(new Float32Array([2, 2, 2, 2]), 2, 2)]).toEqual([0, 0, 0, 0]);
+    expect(alphaCoverage(Uint8Array.from([0, 64, 128, 255]))).toBe(0.5);
+  });
+});
+
+describe('upsampleAlpha', () => {
+  it('bilinearly upsamples a 0..255 alpha map', () => {
+    const up = upsampleAlpha(Uint8Array.from([0, 200]), 2, 1, 4, 1);
+    expect(up[0]).toBe(0);
+    expect(up[3]).toBe(200);
+    expect(up[1]).toBeGreaterThan(0);
+    expect(up[2]).toBeLessThan(200);
+  });
+});
+
+describe('zoomBox and placeMask', () => {
+  it('returns null when too few garment pixels are present or they already fill the frame', () => {
+    expect(zoomBox(new Uint8Array(100), 10, 10, 200, 300)).toBeNull();
+    expect(zoomBox(new Uint8Array(100).fill(1), 10, 10, 200, 300)).toBeNull();
+  });
+
+  it('crops around garments in photo proportions and ignores isolated specks', () => {
+    const labels = new Uint8Array(40 * 40);
+    // 10×10 garment block in the center (15..24, 15..24) + one corner speck.
+    for (let y = 15; y < 25; y++) for (let x = 15; x < 25; x++) labels[y * 40 + x] = 1;
+    labels[0] = 1;
+    const box = zoomBox(labels, 40, 40, 200, 400);
+    expect(box).not.toBeNull();
+    // Preserves the 1:2 photo aspect ratio (same normalized side on both axes).
+    expect(box!.height / box!.width).toBeCloseTo(2, 1);
+    expect(box!.x).toBeGreaterThan(30);
+    expect(box!.x + box!.width).toBeLessThan(170);
+
+    const placed = placeMask(
+      new Uint8Array(2 * 2).fill(255),
+      { x: 1, y: 2, width: 2, height: 2 },
+      4,
+      5
+    );
+    expect(placed[2 * 4 + 1]).toBe(255);
+    expect(placed[3 * 4 + 2]).toBe(255);
+    expect(placed[0]).toBe(0);
   });
 });
 
