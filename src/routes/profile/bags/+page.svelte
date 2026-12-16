@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { appPath } from '#lib/paths.ts';
   import { lang, t } from '#lib/i18n/index.svelte.ts';
   import { bagBrandKey, isBag } from '#lib/garments/bags.ts';
   import { garmentLabel } from '#lib/garments/label.ts';
@@ -28,7 +29,7 @@
   // Without bags there is no collection: back to the wardrobe.
   $effect(() => {
     if (garments.loaded && !garments.error && bags.length === 0) {
-      void goto('/wardrobe', { replaceState: true });
+      void goto(appPath('/wardrobe'), { replaceState: true });
     }
   });
 
@@ -91,7 +92,7 @@
       {#each visible as bag (bag.id)}
         <li class="min-w-0">
           <a
-            href="/wardrobe/{bag.id}"
+            href={appPath(`/wardrobe/${bag.id}`)}
             class="block focus-visible:outline-2 focus-visible:outline-accent"
           >
             <div class="relative border-b-4 border-edge">

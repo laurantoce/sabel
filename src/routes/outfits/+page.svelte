@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { appPath } from '#lib/paths.ts';
   import { isReady, type AiConfig } from '#lib/ai/config.ts';
   import { loadAiConfig } from '#lib/ai/store.ts';
   import { page } from '$app/state';
@@ -46,7 +47,7 @@
 {#if ai}
   {#if isReady(ai)}
     <a
-      href="/ai"
+      href={appPath('/ai')}
       class="flex min-h-12 items-center justify-between gap-3 border-b border-line py-3 text-accent"
     >
       <span class="flex items-center gap-2"><Icon name="sparkles" size={16} />{t('ai.ask')}</span>
@@ -55,7 +56,7 @@
   {:else}
     <div class="flex min-h-12 items-center justify-between gap-3 border-b border-line py-3">
       <span class="text-sm text-muted">{t('ai.needsSetup')}</span>
-      <a href="/profile/settings" class="shrink-0 font-medium text-accent underline">
+      <a href={appPath('/profile/settings')} class="shrink-0 font-medium text-accent underline">
         {t('ai.setUp')}
       </a>
     </div>
@@ -78,7 +79,7 @@
         <OutfitCard
           outfit={o}
           garments={o.garmentIds.flatMap((id) => byId.get(id) ?? [])}
-          onopen={() => goto(`/outfits/${o.id}`)}
+          onopen={() => goto(appPath(`/outfits/${o.id}`))}
         />
       {/each}
     </div>

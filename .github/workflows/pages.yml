@@ -1,0 +1,58 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}
+      - name: Prepare SPA fallback and cut-out assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/index.html build/404.html
+          touch build/.nojekyll
+          mkdir -p build/cutout
+          if gh release view cutout-v1 >/dev/null 2>&1; then
+            gh release download cutout-v1 --dir build/cutout \
+              --pattern '*.onnx' --pattern 'credits-train.csv'
+          else
+            echo "::warning::Release cutout-v1 not found; /cutout/ models will be missing until it is created."
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

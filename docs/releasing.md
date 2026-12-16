@@ -16,8 +16,30 @@ creates the GitHub release with `sabel-v0.2.0.apk` attached. The Android app fin
 `releases/latest`, which counts only published releases (not drafts or pre-releases) and needs an
 `.apk` asset.
 
-The web app is separate: whenever a new build is deployed, the service worker of people who
-already use it installs the new files in the background and shows "New version · Update".
+The web app is separate: `.github/workflows/pages.yml` builds it with `BASE_PATH=/<repo>` and
+deploys it to GitHub Pages on every push to `main` (enable once under Settings → Pages → Source:
+**GitHub Actions**). Whenever a new build is deployed, the service worker of people who already
+use it installs the new files in the background and shows "New version · Update".
+
+## Cut-out model assets (once, and whenever models change)
+
+The two on-device cut-out models (`u2netp-fp16.onnx` and `sabel-garments-int8.onnx`, plus
+`credits-train.csv`) are kept out of git and out of the APK. Publish them as a GitHub release
+tagged `cutout-v1` (marked as a pre-release so Android's `releases/latest` check keeps pointing
+to app versions):
+
+```
+gh release create cutout-v1 \
+  ../sabel-cutout/runs/u2netp-fp16.onnx \
+  ../sabel-cutout/runs/mobile-full/sabel-garments-int8.onnx \
+  ../sabel-cutout/runs/mobile-full/credits-train.csv \
+  --title "Cut-out models v1" --prerelease \
+  --notes "On-device cut-out models (Apache-2.0) and Fashionpedia photo credits."
+```
+
+`.github/workflows/pages.yml` downloads those files into `build/cutout/` during every Pages
+deploy, so both the web app and the Android APK can fetch them over HTTPS with CORS
+(`Access-Control-Allow-Origin: *`, which GitHub release redirects do not provide).
 
 ## The signing key (once)
 

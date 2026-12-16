@@ -5,6 +5,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { handleAndroidBack } from '#lib/android-back.ts';
+  import { appPath } from '#lib/paths.ts';
   import { select } from '#lib/db/index.ts';
   import { sweepPhotos } from '#lib/photos/index.ts';
   import '#lib/profile/appearance.svelte.ts';
@@ -28,13 +29,13 @@
   /** Sections that own a "+" (what it creates is up to the page that reads ?adding). */
   const addSections = ['wardrobe', 'outfits'];
 
-  const active = (path: string) => page.url.pathname.startsWith(path);
+  const active = (path: string) => page.url.pathname.startsWith(appPath(path));
 
   // ponytail: the profile has nothing to add; "+" there goes to the wardrobe.
   // Bring back the chooser sheet when outfits/AI need an entry from those screens.
   function add() {
-    const section = page.url.pathname.split('/')[1];
-    void goto(`/${addSections.includes(section) ? section : 'wardrobe'}?adding=1`);
+    const section = page.route.id?.split('/')[1] ?? '';
+    void goto(appPath(`/${addSections.includes(section) ? section : 'wardrobe'}?adding=1`));
   }
 
   onMount(() => {
@@ -67,7 +68,7 @@
     <nav class="flex flex-1 flex-col gap-1">
       {#each nav as item (item.path)}
         <a
-          href={item.path}
+          href={appPath(item.path)}
           aria-current={active(item.path) ? 'page' : undefined}
           class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-accent-soft hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
         >
@@ -97,7 +98,7 @@
     {#each bar as item, i (i)}
       {#if item}
         <a
-          href={item.path}
+          href={appPath(item.path)}
           aria-current={active(item.path) ? 'page' : undefined}
           aria-label={t(item.labelKey)}
           class="flex h-11 w-11 items-center justify-center rounded-md text-muted transition-colors aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"

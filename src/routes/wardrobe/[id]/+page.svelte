@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { appPath } from '#lib/paths.ts';
   import { lang, t } from '#lib/i18n/index.svelte.ts';
   import type { TranslationKey } from '#lib/i18n/translations.ts';
   import { bagBrandKey, bagMaker, isBag } from '#lib/garments/bags.ts';
@@ -203,7 +204,7 @@
     if (!confirmed) return;
     try {
       await deleteGarment(g.id);
-      void goto('/wardrobe', { replaceState: true });
+      void goto(appPath('/wardrobe'), { replaceState: true });
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }

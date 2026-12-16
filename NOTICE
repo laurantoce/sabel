@@ -1,0 +1,27 @@
+Sabel — Third-party notices and model attributions
+
+Sabel itself is licensed under the MIT License (see LICENSE).
+
+On-device cut-out models (downloaded on first use, never bundled in the app):
+
+1. sabel-garments-int8.onnx (worn garment segmentation)
+   - License: Apache License 2.0 (Copyright 2026 Laurentiu Antoce)
+   - Backbone: MobileNetV3 Large from torchvision (BSD-3-Clause License, PyTorch contributors)
+   - Training data: Fashionpedia annotations (CC BY 4.0, Menglin Jia et al.), strictly filtered
+     to photos whose individual license allows commercial use and derivatives. Per-photo author
+     and license credits are published in `credits-train.csv` alongside the model release.
+   - Pretraining provenance: the MobileNetV3 backbone starts from torchvision ImageNet-1K
+     pretrained weights. Training scripts and `--init ''` (from scratch) live in `sabel-cutout`.
+
+2. u2netp-fp16.onnx (standalone garment background removal)
+   - Derived by fp16 weight compression from the official `u2netp` weights of U-2-Net
+     (https://github.com/xuebinqin/U-2-Net)
+   - License: Apache License 2.0 (Copyright Xuebin Qin et al.)
+   - Pretraining provenance: trained on DUTS (which includes ImageNet and SUN subsets).
+
+Runtime libraries:
+- ONNX Runtime Web — MIT License (Microsoft Corporation)
+- SQLite WASM — Public Domain
+- Capacitor — MIT License (Ionic)
+- Svelte / SvelteKit — MIT License
+- Hono (optional sync server) — MIT License

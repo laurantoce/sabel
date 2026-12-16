@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { appPath } from '#lib/paths.ts';
   import { lang, t } from '#lib/i18n/index.svelte.ts';
   import type { TranslationKey } from '#lib/i18n/translations.ts';
   import { colorTranslationKey } from '#lib/garments/colors.ts';
@@ -266,7 +267,7 @@
               garment={g}
               compact
               note={pastNote(g)}
-              onopen={() => goto(`/wardrobe/${g.id}`)}
+              onopen={() => goto(appPath(`/wardrobe/${g.id}`))}
             />
           {/each}
         </div>
@@ -283,7 +284,7 @@
       <div class="ruled border-t border-line">
         <div class="ruled-grid ruled-grid-dense">
           {#each section.garments as g (g.id)}
-            <GarmentCard garment={g} compact onopen={() => goto(`/wardrobe/${g.id}`)} />
+            <GarmentCard garment={g} compact onopen={() => goto(appPath(`/wardrobe/${g.id}`))} />
           {/each}
         </div>
       </div>

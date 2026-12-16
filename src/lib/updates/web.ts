@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { resolve } from '$app/paths';
+import { appPath } from '#lib/paths.ts';
 import { offerUpdate } from './banner.svelte.ts';
 
 /** Calls `onWaiting` when a new worker is installed and waiting behind a running one. */
@@ -32,7 +32,7 @@ export async function startWebUpdates(): Promise<void> {
   if (import.meta.env.DEV || Capacitor.isNativePlatform() || !('serviceWorker' in navigator))
     return;
   const container = navigator.serviceWorker;
-  const reg = await container.register(resolve('/') + 'service-worker.js');
+  const reg = await container.register(appPath('/service-worker.js'));
   watchForUpdate(reg, container, () =>
     offerUpdate('', () => applyUpdate(reg, container, () => location.reload()))
   );

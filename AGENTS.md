@@ -4,38 +4,48 @@ Read [CONTEXT.md](CONTEXT.md) for the product, stack and architecture, and
 [docs/decisions](docs/decisions/) for why. This file covers where work stopped and how the owner
 likes to work. Keep it current.
 
-## State (2026-12-06)
+## State (2026-12-16)
 
-- Phases 2–4 of [decision 0001](docs/decisions/0001-local-first-rewrite.md) are built: every
+- Phases 2–5 of [decision 0001](docs/decisions/0001-local-first-rewrite.md) are built: every
   screen of the old app, on-device cut-out (`src/lib/cutout/`), configurable AI
-  (`src/lib/ai/`, off by default, key never exported), and update notification
+  (`src/lib/ai/`, off by default, key never exported), update notification
   (`src/lib/updates/`, service worker on the web, GitHub releases check on the APK,
-  [docs/releasing.md](docs/releasing.md)). Version comes only from `package.json`.
+  [docs/releasing.md](docs/releasing.md)), and the optional sync server (`server/`, Hono +
+  `node:sqlite`, background client sync in `src/lib/sync/`, two-device convergence test in CI).
+  Version comes only from `package.json`.
+- Open-source prep is in place: MIT [LICENSE](LICENSE), [NOTICE](NOTICE), [README.md](README.md),
+  GitHub Pages base-path support (`src/lib/paths.ts`, `BASE_PATH` in `vite.config.ts`), and
+  `.github/workflows/pages.yml` (pulls `cutout-v1` release assets into `build/cutout/`).
+  Measured first-load JS: 61.8 KB gzip (+ 9.8 KB CSS).
 - The old app (Angular + FastAPI, private repository `wardrobe-app`) was switched off on
   2026-12-06; the owner uses Sabel on the phone as a PWA. Their 30 garments came over with the
   old repository's `scripts/export-to-sabel.mjs`. Product ideas from the old app are in
   [docs/backlog.md](docs/backlog.md).
 - Backup: export/import as one zip, format in [docs/export-format.md](docs/export-format.md);
-  rows go through `src/lib/db/merge.ts` (newer `updated_at` wins), the rule sync will reuse.
+  rows go through `src/lib/db/merge.ts` (newer `updated_at` wins), shared with sync.
   Export on Android goes through `@capacitor/filesystem` + `@capacitor/share` (share sheet),
   not built on a device yet.
-- Cut-out measured in headless Chromium: ~1.4 s warm per photo; first use downloads ~19 MB
-  (model 4.4 MB + single-thread ORT wasm 14.9 MB), cached. Edges are blocky (128×128 labels):
-  MediaPipe edges are the planned fix if real photos need it. Asset URLs point to Hugging Face
-  and jsDelivr until the repository is public (`src/lib/cutout/config.ts`).
+- Cut-out: SegFormer b0 (non-commercial NVIDIA weights) was replaced with two Apache-2.0 models
+  built/compressed in the sibling repository `../sabel-cutout`: `u2netp-fp16.onnx` (2.36 MB) for
+  `subject` (standalone garments) and `sabel-garments-int8.onnx` (3.84 MB, two-look zoom) for
+  worn garments (`upper`, `lower`, `full`). Downloaded lazily per mode from
+  `https://laurantoce.github.io/sabel/cutout` (overridable via `VITE_CUTOUT_MODEL_BASE`); ORT
+  single-thread WASM (~14.9 MB) comes from jsDelivr. Verified end-to-end in Chromium (~0.86 s
+  warm for worn garments, ~2.87 s for `u2netp-fp16`).
 - Writes of more than one statement use `transaction(fn)` from `src/lib/db/` (other calls wait;
   use the `tx` it passes, never the module's `select`/`exec` inside). Photo files are released
   with `releasePhoto` when their last row goes and swept (`sweepPhotos`) at start and after an
   import; any new place that drops an `image_path` must call `releasePhoto` after commit.
 - Known gaps: none recorded.
-- Needs the owner: a signing keystore and four repository secrets (docs/releasing.md); the
-  repository public before the APK update check can find releases.
-- The owner wants everything built before testing by hand. To check in one pass: the whole
-  flow with real data in the browser (import, edit, outfits, cut-out on real photos, AI with a
-  real provider), then on an Android device (SQLite WASM with OPFS in the WebView, sheet drag and
-  Android back, camera input, photo saving, CapacitorHttp for AI, update banner and APK download
-  hand-off, dark mode tiles).
-- Next after that: optional sync server (phase 5), then release (phase 6).
+- Needs the owner before going public (phase 6):
+  1. Hand check with real data in the browser (import, edit, outfits, cut-out on real photos, AI
+     with a real provider, sync) and on an Android device (SQLite WASM with OPFS in the WebView,
+     sheet drag and Android back, camera input, photo saving, CapacitorHttp for AI, update banner
+     and APK download hand-off, dark mode tiles); take screenshots and measure APK size for README.
+  2. Create the Android signing keystore and four repository secrets ([docs/releasing.md](docs/releasing.md)).
+  3. Publish the `cutout-v1` prerelease with `u2netp-fp16.onnx`, `sabel-garments-int8.onnx` and
+     `credits-train.csv`, enable GitHub Pages (Source: GitHub Actions), make the repository public,
+     and tag the first app release.
 
 ## Design rules (agreed with the owner, carried over)
 

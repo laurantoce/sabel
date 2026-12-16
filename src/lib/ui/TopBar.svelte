@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
+  import { appPath } from '#lib/paths.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
   import Icon from './Icon.svelte';
 
@@ -24,7 +25,7 @@
   async function back() {
     if (beforeBack && !(await beforeBack())) return;
     if (canGoBack) history.back();
-    else void goto(fallback, { replaceState: true });
+    else void goto(appPath(fallback), { replaceState: true });
   }
 </script>
 

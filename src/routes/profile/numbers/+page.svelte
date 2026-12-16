@@ -1,5 +1,6 @@
 <script lang="ts">
   import { lang, t } from '#lib/i18n/index.svelte.ts';
+  import { appPath } from '#lib/paths.ts';
   import type { TranslationKey } from '#lib/i18n/translations.ts';
   import { colorTranslationKey } from '#lib/garments/colors.ts';
   import { formatDuration } from '#lib/garments/duration.ts';
@@ -61,7 +62,9 @@
 {#snippet brandRow(brand: BrandStats)}
   <li>
     <a
-      href="/wardrobe?brand={encodeURIComponent(brand.name)}{brand.owned ? '' : '&place=gone'}"
+      href={appPath(
+        `/wardrobe?brand=${encodeURIComponent(brand.name)}${brand.owned ? '' : '&place=gone'}`
+      )}
       class="flex min-h-14 items-center justify-between gap-3 py-2 focus-visible:outline-2 focus-visible:outline-accent"
     >
       <span class="min-w-0 truncate">{brand.name}</span>
@@ -100,11 +103,17 @@
     <p role="status" class="py-12 text-center text-sm text-muted">{t('common.loading')}</p>
   {:else}
     {#if !usage.total}
-      <a href="/wardrobe?adding=1" class="block py-12 text-center font-medium text-accent">
+      <a
+        href={appPath('/wardrobe?adding=1')}
+        class="block py-12 text-center font-medium text-accent"
+      >
         {t('numbers.empty')}
       </a>
     {:else if !outfitTotal}
-      <a href="/outfits?adding=1" class="block py-12 text-center font-medium text-accent">
+      <a
+        href={appPath('/outfits?adding=1')}
+        class="block py-12 text-center font-medium text-accent"
+      >
         {t('numbers.noOutfits')}
       </a>
     {:else}
@@ -127,7 +136,7 @@
             {#each usage.versatile as entry (entry.garment.id)}
               <li>
                 <a
-                  href="/wardrobe/{entry.garment.id}"
+                  href={appPath(`/wardrobe/${entry.garment.id}`)}
                   class="flex min-h-14 items-center gap-3 focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <Thumb garment={entry.garment} class="h-11 w-11 shrink-0" />
@@ -159,7 +168,11 @@
           <ul class="mt-2 grid grid-cols-4 gap-1">
             {#each usage.unused.slice(0, 4) as piece (piece.id)}
               <li>
-                <a href="/wardrobe/{piece.id}" class="block" aria-label={garmentLabel(piece, t)}>
+                <a
+                  href={appPath(`/wardrobe/${piece.id}`)}
+                  class="block"
+                  aria-label={garmentLabel(piece, t)}
+                >
                   <Thumb garment={piece} class="aspect-square" />
                 </a>
               </li>
@@ -219,7 +232,7 @@
     {/if}
 
     <a
-      href="/profile/numbers/charts"
+      href={appPath('/profile/numbers/charts')}
       class="mt-8 flex min-h-12 items-center justify-between gap-3 border-y border-line"
     >
       {t('numbers.charts')}
@@ -233,7 +246,7 @@
     {#each usage.unused as piece (piece.id)}
       <li class="min-w-0">
         <a
-          href="/wardrobe/{piece.id}"
+          href={appPath(`/wardrobe/${piece.id}`)}
           class="block focus-visible:outline-2 focus-visible:outline-accent"
         >
           <Thumb garment={piece} class="aspect-square" />
@@ -251,7 +264,7 @@
       {#each compared.pieces as piece (piece.id)}
         <li class="min-w-0">
           <a
-            href="/wardrobe/{piece.id}"
+            href={appPath(`/wardrobe/${piece.id}`)}
             class="block focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Thumb garment={piece} class="aspect-square" />

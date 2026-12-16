@@ -196,5 +196,6 @@ The old app was switched off on 2026-12-06.
 
 ## Open questions
 
-- License: MIT for reach, or AGPL so that hosted copies stay open?
-- Keep the name Sabel for the public release?
+- License: **MIT** for Sabel (Apache-2.0 for the cut-out models in `sabel-cutout`), decided
+  2026-12-16.
+- Name: **Sabel** kept for the public release, decided 2026-12-16.

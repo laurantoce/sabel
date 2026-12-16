@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { appPath } from '#lib/paths.ts';
   import { garmentLabel } from '#lib/garments/label.ts';
   import type { Garment } from '#lib/garments/types.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
@@ -76,7 +77,7 @@
 
   <div class="rows">
     {#each garments as g (g.id)}
-      <a href="/wardrobe/{g.id}" class="tag-row">
+      <a href={appPath(`/wardrobe/${g.id}`)} class="tag-row">
         <span class="min-w-0 truncate">{garmentLabel(g, t)}</span>
         {#if g.place === 'trying'}<span class="meta shrink-0">{t('garments.tryingOut')}</span>{/if}
       </a>
@@ -89,7 +90,7 @@
     {#if outfitId}
       <p class="flex items-center gap-2 text-sm">
         <span>{t('suggestionDetail.savedAsOutfit')}</span>
-        <a href="/outfits/{outfitId}" class="ml-auto font-medium text-accent underline">
+        <a href={appPath(`/outfits/${outfitId}`)} class="ml-auto font-medium text-accent underline">
           {t('suggestionDetail.viewOutfit')}
         </a>
       </p>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isReady, providerHost, type AiConfig } from '#lib/ai/config.ts';
+  import { appPath } from '#lib/paths.ts';
   import { aiErrorMessage } from '#lib/ai/errors.ts';
   import type { Suggestion } from '#lib/ai/parse.ts';
   import { loadAiConfig } from '#lib/ai/store.ts';
@@ -135,7 +136,10 @@
   {#if config && !ready}
     <div class="border-y border-line py-5">
       <p class="text-sm text-muted">{t('ai.needsSetup')}</p>
-      <a href="/profile/settings" class="mt-2 inline-block font-medium text-accent underline">
+      <a
+        href={appPath('/profile/settings')}
+        class="mt-2 inline-block font-medium text-accent underline"
+      >
         {t('ai.setUp')}
       </a>
     </div>

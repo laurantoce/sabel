@@ -6,6 +6,8 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 const { version } = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string };
+const basePath = process.env.BASE_PATH;
+const base: '' | `/${string}` = basePath?.startsWith('/') ? (basePath as `/${string}`) : '';
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
@@ -18,6 +20,7 @@ export default defineConfig({
           filename.split(/[/\\]/).includes('node_modules') ? undefined : true
       },
       adapter: adapter({ fallback: 'index.html' }),
+      paths: { base },
       // Registered by hand (src/lib/updates/web.ts): the Android app must not register it.
       serviceWorker: { register: false }
     })

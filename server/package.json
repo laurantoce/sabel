@@ -1,6 +1,7 @@
 {
   "name": "sabel-sync-server",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Optional sync server for Sabel (protocol: docs/sync.md)",

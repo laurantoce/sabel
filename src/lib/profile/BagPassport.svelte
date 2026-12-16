@@ -1,5 +1,6 @@
 <script lang="ts">
   import { lang, t } from '#lib/i18n/index.svelte.ts';
+  import { appPath } from '#lib/paths.ts';
   import type { Garment } from '#lib/garments/types.ts';
   import Icon from '#lib/ui/Icon.svelte';
   import { bagStamps } from './bag-collection.ts';
@@ -57,7 +58,7 @@
 <section class="passport" aria-labelledby="bag-passport-title">
   <header class="flex items-center justify-between gap-3 px-1">
     <h2 id="bag-passport-title" class="font-serif text-2xl italic">{t('bags.passport')}</h2>
-    <a href="/profile/bags" class="collection-link" aria-label={t('bags.collection')}>
+    <a href={appPath('/profile/bags')} class="collection-link" aria-label={t('bags.collection')}>
       {ownedCount}
       {ownedCount === 1 ? t('bags.singular') : t('bags.plural')}
       <span class="rotate-180"><Icon name="chevron-left" size={14} /></span>

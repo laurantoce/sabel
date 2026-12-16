@@ -22,10 +22,10 @@ answers free-text questions with outfits from your wardrobe.
 | UI | Svelte 5 (runes) + SvelteKit as a static single-page app, Tailwind v4 tokens in `src/app.css` |
 | Mobile | Capacitor 8 (Android; iOS later) |
 | Data | SQLite WASM, `opfs-sahpool` VFS, the same code in browser and WebView |
-| Cut-out | On the device: SegFormer b0 clothes (int8, ~4 MB) with onnxruntime-web in a worker; model and runtime downloaded on first use (`src/lib/cutout/`) |
+| Cut-out | On the device: `u2netp-fp16` (2.36 MB, Apache-2.0) for standalone garments and `sabel-cutout` MobileNetV3 Large int8 (3.84 MB, Apache-2.0, two-look zoom) for worn garments, via `onnxruntime-web` in a worker; downloaded lazily per mode on first use (`src/lib/cutout/`) |
 | AI | Any OpenAI-compatible API, configured by the user, off by default (`src/lib/ai/`, [docs/ai.md](docs/ai.md)) |
 | Updates | Service worker on the web; GitHub releases check for the APK ([docs/releasing.md](docs/releasing.md)) |
-| Sync | Optional small server, Hono + SQLite, last write wins per record (not built yet) |
+| Sync | Optional small server in `server/`, Hono + `node:sqlite`, last write wins per record ([docs/sync.md](docs/sync.md)) |
 | Tests | Vitest (unit), Playwright (e2e, phone width) |
 
 One language, TypeScript, everywhere.

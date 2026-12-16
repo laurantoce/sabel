@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from '#lib/i18n/index.svelte.ts';
+  import { appPath } from '#lib/paths.ts';
   import { isBag } from '#lib/garments/bags.ts';
   import { garments, loadGarments } from '#lib/garments/store.svelte.ts';
   import { countOutfits } from '#lib/profile/data.ts';
@@ -51,11 +52,11 @@
   {/if}
 
   <nav class="rows mt-5">
-    <a href="/profile/numbers" class="tag-row !min-h-14">
+    <a href={appPath('/profile/numbers')} class="tag-row !min-h-14">
       <span>{t('profile.numbers')}</span>
       <span class="rotate-180 text-accent"><Icon name="chevron-left" size={16} /></span>
     </a>
-    <a href="/profile/settings" class="tag-row !min-h-14">
+    <a href={appPath('/profile/settings')} class="tag-row !min-h-14">
       <span>{t('nav.settings')}</span>
       <span class="rotate-180 text-accent"><Icon name="chevron-left" size={16} /></span>
     </a>

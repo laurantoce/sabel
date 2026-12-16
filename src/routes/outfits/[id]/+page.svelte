@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { appPath } from '#lib/paths.ts';
   import { garmentLabel } from '#lib/garments/label.ts';
   import { garments, loadGarments } from '#lib/garments/store.svelte.ts';
   import { t } from '#lib/i18n/index.svelte.ts';
@@ -71,7 +72,7 @@
     if (!confirmed) return;
     try {
       await deleteOutfit(o.id);
-      void goto('/outfits', { replaceState: true });
+      void goto(appPath('/outfits'), { replaceState: true });
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
@@ -149,7 +150,7 @@
       <ul class="rows mt-5" aria-label={t('outfits.garmentsInOutfit')}>
         {#each pieces as g (g.id)}
           <li>
-            <a href="/wardrobe/{g.id}" class="tag-row">
+            <a href={appPath(`/wardrobe/${g.id}`)} class="tag-row">
               <span class="min-w-0 truncate">{garmentLabel(g, t)}</span>
               <span class="flex shrink-0 items-center gap-2">
                 {#if g.place === 'trying' || g.place === 'gone'}
