@@ -4,24 +4,20 @@
 
 # Sabel
 
-### _A wardrobe that lives on your phone._
-
-Local-first wardrobe and outfit builder with on-device garment cut-out.<br />
-No account, no cloud lock-in, no server required.
+A wardrobe and outfit app that keeps everything on your phone.
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-964b2c?style=flat-square" alt="MIT License" /></a>
   <a href="https://github.com/laurantoce/sabel/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/laurantoce/sabel/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
-  <a href="https://github.com/laurantoce/sabel/releases"><img src="https://img.shields.io/github/v/release/laurantoce/sabel?style=flat-square&color=964b2c" alt="Release" /></a>
-  <a href="https://laurantoce.github.io/sabel/"><img src="https://img.shields.io/badge/web%20app-try%20live-1b1b19?style=flat-square" alt="Web App" /></a>
+  <a href="https://github.com/laurantoce/sabel/releases/latest"><img src="https://img.shields.io/github/v/release/laurantoce/sabel?style=flat-square&color=964b2c" alt="Release" /></a>
 </p>
 
 <p>
-  <a href="https://laurantoce.github.io/sabel/"><strong>Try the Web App</strong></a>
+  <a href="https://laurantoce.github.io/sabel/"><strong>Web app</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/laurantoce/sabel/releases/latest"><strong>Download Android APK</strong></a>
+  <a href="https://github.com/laurantoce/sabel/releases/latest"><strong>Android APK</strong></a>
   &nbsp;·&nbsp;
-  <a href="server/README.md"><strong>Self-Hosted Sync</strong></a>
+  <a href="server/README.md"><strong>Sync server</strong></a>
 </p>
 
 </div>
@@ -32,59 +28,47 @@ No account, no cloud lock-in, no server required.
   <tr>
     <td align="center" width="25%">
       <img src="docs/screenshots/wardrobe.png" alt="Wardrobe grouped by type, ordered light to dark" />
-      <br /><sub><strong>Wardrobe</strong> — light to dark</sub>
+      <br /><sub>Wardrobe</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/screenshots/garment.png" alt="Single garment detail styled as a sewn-in label" />
-      <br /><sub><strong>Garment</strong> — sewn-in label</sub>
+      <img src="docs/screenshots/garment.png" alt="A garment shown as a sewn-in label" />
+      <br /><sub>Garment</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/screenshots/outfit.png" alt="Outfit flat lay with cut-out pieces" />
-      <br /><sub><strong>Outfit</strong> — flat lay</sub>
+      <img src="docs/screenshots/outfit.png" alt="An outfit as a flat lay of cut-out pieces" />
+      <br /><sub>Outfit</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/screenshots/profile.png" alt="Profile hub with stamped bag passport" />
-      <br /><sub><strong>Profile</strong> — bag passport</sub>
+      <img src="docs/screenshots/profile.png" alt="Profile with the bag passport" />
+      <br /><sub>Profile</sub>
     </td>
   </tr>
 </table>
 
-## Why Sabel
+## What it does
 
-Most self-hosted wardrobe apps require Docker, Postgres, object storage and a heavy Python backend
-just to get started. Sabel flips the model: **the entire app runs locally on your phone** in
-SQLite WASM, including garment background removal.
-
-- **Zero deploy to start.** Open the installable web app or install the Android APK — no account,
-  no server, zero background network requests.
-- **On-device garment cut-out.** Remove backgrounds from standalone pieces or isolate a worn top,
-  bottom or full outfit directly on the phone with openly licensed Apache-2.0 ONNX models.
-- **Use what you own.** "Used" strictly means _in a saved outfit_ — never a guess, never a shopping
-  feed. Spot unused pieces, look-alikes, brand durability and garments you let go.
-- **Editorial minimalism.** Sewn-in garment labels for individual pieces, flat lays for outfits, a
-  stamped passport for bags, light and dark mode.
-- **Your data, portable.** Export and import your whole wardrobe (SQLite rows + photos) as a single
-  zip file at any time.
-- **Optional AI & optional sync.** Plug in any OpenAI-compatible AI provider for garment tagging
-  and outfit ideas, or self-host the tiny sync container to keep multiple devices in step.
+- Keeps your garments, outfits and bags in SQLite on the device. No account, and no server
+  unless you want sync.
+- Removes the background from a photo on the device: a single garment, or the top, the bottom or
+  the whole outfit someone is wearing.
+- Counts a garment as used only when it is in a saved outfit, and shows what you never wear,
+  similar pieces and how long brands last.
+- Exports and imports the whole wardrobe as one zip.
+- Optional: an AI provider of your choice for tagging and outfit ideas, and a small server to
+  keep several devices in sync.
 
 ## Get started
 
-### Try in the browser (PWA)
+**Web:** open [laurantoce.github.io/sabel](https://laurantoce.github.io/sabel/) and add it to the
+home screen. Data stays in the browser's storage (OPFS); clearing site data deletes it, so export
+a backup now and then.
 
-Open **[laurantoce.github.io/sabel](https://laurantoce.github.io/sabel/)** and add it to your home
-screen. Your wardrobe and photos stay in your browser's local OPFS storage.
+**Android:** install the APK from
+[Releases](https://github.com/laurantoce/sabel/releases/latest). The app checks GitHub for a new
+version at most once a day; you can turn this off in Settings.
 
-### Install on Android
-
-Download the latest signed APK from
-**[GitHub Releases](https://github.com/laurantoce/sabel/releases/latest)**. The app checks for new
-releases once a day (can be turned off in Settings).
-
-### Optional multi-device sync
-
-Want your phone and laptop in sync? Run the optional Hono + `node:sqlite` container in
-[`server/`](server/README.md):
+**Sync (optional):** run the container in [`server/`](server/README.md) and pair the devices from
+Settings → Sync.
 
 ```bash
 cd server
@@ -92,87 +76,72 @@ docker compose up -d --build
 docker compose logs sabel-sync   # prints the first pairing code
 ```
 
-Pair devices from **Settings → Sync**. Everything still reads and writes locally first; sync runs
-silently in the background.
+## Network use
 
-## Lightness budget
+The app makes no requests on its own, with two exceptions:
 
-Lightness is treated as a product feature: small download, fast start, no unnecessary traffic.
+- the Android update check described above;
+- the first time you use background removal, it downloads the model for that mode from this
+  site and ONNX Runtime from jsDelivr, then keeps them for offline use. Photos are never
+  uploaded.
 
-| Metric                        | Target             | Measured                                                             |
-| ----------------------------- | ------------------ | -------------------------------------------------------------------- |
-| First-load JavaScript         | < 100 KB gzip      | **61.8 KB** gzip (+ 9.8 KB CSS)                                      |
-| Network requests (default)    | zero               | zero (optional daily release check on APK)                           |
-| Cut-out models (never in APK) | ~4 MB on first use | **2.36 MB** (`subject`) · **3.84 MB** (worn garments), lazy per mode |
-| Stored photo                  | < 150 KB WebP      | WebP, capped at 1600 px                                              |
-| APK size                      | < 10 MB            | _measured on first signed release_                                   |
-| Sync container                | < 50 MB RAM        | Node 24 + `node:sqlite`, single container                            |
+AI and sync talk only to the addresses you enter.
 
-## On-device cut-out
+## Background removal
 
-Picking a photo never uploads anything. Cut-out runs in a Web Worker with `onnxruntime-web` (WASM)
-only when you tap **Remove background**, and each model is cached offline after first use:
+Runs in a Web Worker with `onnxruntime-web` (WASM, one thread):
 
-- **No background (`subject`)** — `u2netp-fp16.onnx` (2.36 MB), fp16 weight-compressed from the
-  official [U-2-Net](https://github.com/xuebinqin/U-2-Net) `u2netp` weights (Apache-2.0).
-- **Garment only (`upper`, `lower`, `full`)** — `sabel-garments-int8.onnx` (3.84 MB, Apache-2.0), a
-  MobileNetV3-Large model trained on commercially licensed
-  [Fashionpedia](https://fashionpedia.github.io/home/) photos and run with a two-pass zoom crop
-  (~0.85 s on desktop WASM).
+| Mode                       | Model                      | Download | Source                                                                                                                                                                                  |
+| -------------------------- | -------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No background              | `u2netp-fp16.onnx`         | 2.4 MB   | official [U-2-Net](https://github.com/xuebinqin/U-2-Net) `u2netp` weights, stored in fp16 (Apache-2.0)                                                                                  |
+| Upper, lower, whole outfit | `sabel-garments-int8.onnx` | 3.8 MB   | MobileNetV3 Large trained on 8,514 [Fashionpedia](https://fashionpedia.github.io/home/) photos whose license allows commercial use, stored in int8 (Apache-2.0); runs twice, zooming in |
+| Both                       | ONNX Runtime WASM          | 14.9 MB  | jsDelivr, once                                                                                                                                                                          |
 
-Full model licenses, pretraining provenance and per-photo dataset credits (`credits-train.csv`) are
-documented in [NOTICE](NOTICE).
+Worn garments are harder than single ones: check the result and go back to the original photo
+when it is wrong. Licenses, pretraining and the per-photo credits (`credits-train.csv`) are in
+[NOTICE](NOTICE).
 
-## AI stylist & backup
+## Size
 
-- **AI (off by default):** works with Gemini, OpenAI, Ollama, LocalAI or any OpenAI-compatible
-  endpoint. Keys stay on your device and are never included in backups — see [docs/ai.md](docs/ai.md).
-- **Backup:** one portable `.zip` containing `sabel.json` and `photos/` — format documented in
-  [docs/export-format.md](docs/export-format.md).
-- **Sync protocol:** last-write-wins per record, photos synced as blobs — see
-  [docs/sync.md](docs/sync.md).
+| What                          | Measured                        |
+| ----------------------------- | ------------------------------- |
+| JavaScript on first load      | 62 KB gzip, plus 9 KB CSS       |
+| Background removal, first use | 17–19 MB, depending on the mode |
+| Stored photo                  | WebP, longest side 1600 px      |
+| APK                           | _not measured yet_              |
+| Sync container                | about 16 MB of RAM when idle    |
 
 ## Development
 
-Requires **Node.js 24+**.
+Requires Node.js 24 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-To test the cut-out against local `.onnx` files during development:
+Checks:
+
+```bash
+npm run check                           # svelte-check and the service worker types
+npm test                                # unit tests (Vitest)
+npm run build                           # static build in build/
+npx playwright install chromium         # once
+npx playwright test                     # end-to-end tests at phone size
+npm run cap:sync                        # build and copy into android/
+cd server && npm install && npm test    # sync server
+```
+
+To try background removal with model files of your own, serve them with CORS and point the app
+at them:
 
 ```bash
 VITE_CUTOUT_MODEL_BASE=http://127.0.0.1:8788 npm run dev
 ```
 
-Checks and builds:
-
-```bash
-npm run check           # svelte-check + service worker typecheck
-npm test                # Vitest unit tests
-npm run build           # static SPA build
-npx playwright test     # e2e tests (phone viewport)
-npm run cap:sync        # build and sync android/
-```
-
-Sync server:
-
-```bash
-cd server && npm install && npm run check && npm test
-```
-
-See [CONTEXT.md](CONTEXT.md) for the architecture and [docs/decisions](docs/decisions/) for why
-things are built the way they are.
+[CONTEXT.md](CONTEXT.md) describes the architecture, [docs/decisions](docs/decisions/) the main
+choices and [docs/releasing.md](docs/releasing.md) how a release is made.
 
 ## License
 
-Sabel is open-source software licensed under the [MIT License](LICENSE). Third-party notices and
-cut-out model attributions are listed in [NOTICE](NOTICE).
-
----
-
-<div align="center">
-  <sub>Built by <a href="https://github.com/laurantoce">Laurentiu Antoce</a></sub>
-</div>
+MIT, see [LICENSE](LICENSE). Third-party licenses and model credits are in [NOTICE](NOTICE).
