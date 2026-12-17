@@ -108,7 +108,7 @@ when it is wrong. Licenses, pretraining and the per-photo credits (`credits-trai
 | JavaScript on first load      | 62 KB gzip, plus 9 KB CSS       |
 | Background removal, first use | 17–19 MB, depending on the mode |
 | Stored photo                  | WebP, longest side 1600 px      |
-| APK                           | _not measured yet_              |
+| APK                           | 4.3 MB (version 0.1.0)          |
 | Sync container                | about 16 MB of RAM when idle    |
 
 ## Development
