@@ -11,7 +11,7 @@ On-device cut-out models (downloaded on first use, never bundled in the app):
      to photos whose individual license allows commercial use and derivatives. Per-photo author
      and license credits are published in `credits-train.csv` alongside the model release.
    - Pretraining provenance: the MobileNetV3 backbone starts from torchvision ImageNet-1K
-     pretrained weights. Training scripts and `--init ''` (from scratch) live in `sabel-cutout`.
+     pretrained weights. The training code is not published yet.
 
 2. u2netp-fp16.onnx (standalone garment background removal)
    - Derived by fp16 weight compression from the official `u2netp` weights of U-2-Net
